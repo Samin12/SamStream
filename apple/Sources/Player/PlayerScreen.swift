@@ -9,16 +9,16 @@ struct PlayerScreen: View {
     @State private var lifetime: PlayerLifetime
     @State private var artwork: CGImage?
     @State private var narrowHeader = false
+    @State private var visibleNotice: String?
     private let onClose: () -> Void
     private var model: PlaybackController { lifetime.controller }
 
-    init(request: PlaybackRequest, service: any MediaService, onAdvance: ((MediaItem) -> Void)? = nil,
+    init(request: PlaybackRequest, service: any MediaService, settings: ViewerPlayback,
+         onAdvance: ((MediaItem) -> Void)? = nil,
          onLateReport: (() -> Void)? = nil, onClose: @escaping () -> Void) {
-        let settings = UserDefaults.standard
         let controller = PlaybackController(
             request: request, service: service,
-            captionLanguage: settings.string(forKey: CaptionChoice.languageKey) ?? "en",
-            autoplay: settings.object(forKey: CaptionChoice.autoplayKey) as? Bool ?? true
+            captionLanguage: settings.captionLanguage, audioLanguage: settings.audioLanguage, autoplay: settings.autoplay
         )
         controller.onAdvance = onAdvance
         controller.onLateReport = onLateReport
@@ -59,6 +59,17 @@ struct PlayerScreen: View {
         .interactiveDismissDisabled()
         .disabled(model.closing)
         .onAppear { model.open() }
+        .task(id: model.languageNotice) {
+            visibleNotice = nil
+            guard let notice = model.languageNotice else { return }
+            // Allow late track metadata to settle. This also works when resuming mid-video.
+            do {
+                try await Task.sleep(for: .milliseconds(1100))
+                visibleNotice = notice
+                try await Task.sleep(for: .seconds(6))
+                visibleNotice = nil
+            } catch {}
+        }
         .task(id: model.request.id) {
             guard !model.request.isPreview else { return }
             let image = await model.versionArtwork()
@@ -166,7 +177,7 @@ struct PlayerScreen: View {
                 }
             }
             if model.captionsUnavailable {
-                Text("No usable subtitles in this version")
+                Text(model.languageNotice ?? "No usable subtitles in this version")
                 if !model.request.isPreview {
                     Button("Check again", systemImage: "arrow.clockwise") { model.retry() }
                     if model.versions.count > 1 {
@@ -194,6 +205,7 @@ struct PlayerScreen: View {
 
     private var playbackMenu: some View {
         Menu {
+            if let notice = model.languageNotice { Text(notice) }
             if model.syncProblem && narrowHeader {
                 Button("Retry progress sync", systemImage: "icloud.slash") { model.retrySync() }
             }
@@ -260,11 +272,18 @@ struct PlayerScreen: View {
                 }
                 .buttonStyle(.plain).accessibilityIdentifier("player.nextEpisode")
                 .padding(14).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-            } else if model.stage == .watching, model.captionsUnavailable, model.position < 5 {
-                Text("Subtitles unavailable for this version").font(.caption)
-                    .padding(10).background(.black.opacity(0.77), in: Capsule())
-                    .padding(12).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                    .allowsHitTesting(false)
+            } else if model.stage == .watching, let visibleNotice {
+                HStack(spacing: 12) {
+                    Text(visibleNotice).font(.callout).multilineTextAlignment(.leading)
+                    if model.versions.count > 1 {
+                        Button("Versions") { model.showVersions() }
+                            .buttonStyle(.plain).font(.callout.bold()).foregroundStyle(PlayerColors.accent)
+                            .frame(minHeight: 38).fixedSize()
+                    }
+                }
+                .padding(.horizontal, 15).padding(.vertical, 6)
+                .background(.black.opacity(0.84), in: .rect(cornerRadius: 15))
+                .padding(12).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             }
             if model.stalled {
                 VStack(spacing: 16) {
@@ -480,7 +499,7 @@ private struct VersionPicker: View {
         let words = filter.split(whereSeparator: \.isWhitespace)
         guard !words.isEmpty else { return model.versions }
         return model.versions.filter { version in
-            let text = [version.name, version.detail, version.quality ?? "", version.container ?? ""]
+            let text = [version.name, version.displayDetail, version.quality ?? "", version.container ?? ""]
                 .joined(separator: " ")
             return words.allSatisfy { text.localizedStandardContains(String($0)) }
         }
@@ -643,6 +662,13 @@ private struct VersionPicker: View {
             } else if visible.isEmpty {
                 Text("No versions match.").foregroundStyle(.secondary).padding(24)
             } else {
+                if let notice = model.languageChoiceNotice {
+                    Label(notice, systemImage: "speaker.badge.exclamationmark")
+                        .font(.callout).foregroundStyle(PlayerColors.accent)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.vertical, 8).frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityIdentifier("player.languageNotice")
+                }
                 ForEach(Array(visible.enumerated()), id: \.element.id) { index, version in
                     Button { model.choose(version) } label: {
                         VersionRow(version: version, selected: model.selected?.id == version.id)
@@ -702,11 +728,14 @@ private struct VersionRow: View {
                             .foregroundStyle(.white.opacity(0.9)).fixedSize(horizontal: true, vertical: false)
                     }
                 }
-                if !version.detail.isEmpty {
-                    Label { Text(verbatim: version.detail).lineLimit(4) } icon: { Image(systemName: "film") }
+                if !version.displayDetail.isEmpty {
+                    Label { Text(verbatim: version.displayDetail).lineLimit(4) } icon: { Image(systemName: "film") }
                         .font(.subheadline).foregroundStyle(.white.opacity(0.72))
                 }
-                if version.recommended {
+                if version.preferred {
+                    Label("Last played", systemImage: "clock.arrow.circlepath")
+                        .font(.caption.weight(.medium)).foregroundStyle(PlayerColors.accent)
+                } else if version.recommended {
                     Label("Recommended", systemImage: "checkmark.circle")
                         .font(.caption).foregroundStyle(.white.opacity(0.72))
                 }

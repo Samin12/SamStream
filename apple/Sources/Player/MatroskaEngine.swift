@@ -4,11 +4,6 @@ import SwiftUI
 import Observation
 import VLCKit
 
-struct MatroskaAudio: Identifiable, Equatable {
-    let id: String
-    let title: String
-}
-
 /// Keep one decoder and drawable for the lifetime of the selected version.
 /// The same video view moves between SwiftUI hosts when a Duo folds.
 @MainActor @Observable
@@ -38,6 +33,8 @@ final class MatroskaEngine {
     @ObservationIgnored private var seekStarted = ContinuousClock.now
     @ObservationIgnored private let initialPosition: Double
     @ObservationIgnored private let muted: Bool
+    @ObservationIgnored private let audioLanguage: String
+    private(set) var choseAudio = false
     @ObservationIgnored private var began = false
     @ObservationIgnored private var attached = false
     @ObservationIgnored private var ended = false
@@ -53,8 +50,9 @@ final class MatroskaEngine {
     @ObservationIgnored private let canvas = UIView(frame: .zero)
     #endif
 
-    private(set) var audioChoices: [MatroskaAudio] = []
+    private(set) var audioChoices: [AudioTrack] = []
     private(set) var selectedAudio: String?
+    var selectedAudioLanguage: String? { audioChoices.first { $0.id == selectedAudio }?.language }
     private(set) var captions: [CaptionChoice] = []
     private(set) var time: Double
     private(set) var length: Double
@@ -69,7 +67,7 @@ final class MatroskaEngine {
         return Int(stats.displayedPictures)
     }
 
-    init?(url: URL, start: Double, duration: Double, muted: Bool) {
+    init?(url: URL, start: Double, duration: Double, muted: Bool, audioLanguage: String = "en") {
         let input: VLCMedia?
         if url.isFileURL {
             // Supply only our bundled sample bytes. Foundation owns local file
@@ -89,6 +87,10 @@ final class MatroskaEngine {
         // VLC's :start-time rebases BOTH its clock and duration to the
         // remaining segment. Seek on the original timeline instead.
         self.muted = muted
+        self.audioLanguage = PlaybackLanguage.code(audioLanguage) ?? "en"
+        // Set the preference before opening, then verify against the actual
+        // tracks. An MKV can mark another language as its default audio.
+        media.addOption(":audio-language=\(self.audioLanguage)")
         #if os(macOS)
         canvas.backColor = .black
         canvas.fillScreen = false
@@ -97,7 +99,7 @@ final class MatroskaEngine {
         canvas.isUserInteractionEnabled = false
         #endif
         decoder.timeChangeUpdateInterval = 0.12
-        decoder.audio?.isMuted = muted || initialPosition > 0
+        decoder.audio?.isMuted = true
         decoder.media = media
         listener.owner = self
         decoder.delegate = listener
@@ -137,6 +139,7 @@ final class MatroskaEngine {
 
     func selectAudio(_ id: String) {
         guard !ended, let track = decoder.audioTracks.first(where: { $0.trackId == id }) else { return }
+        choseAudio = true
         track.isSelectedExclusively = true
         selectedAudio = id
     }
@@ -176,21 +179,31 @@ final class MatroskaEngine {
     private func inspectTracks() {
         let audio = decoder.audioTracks
         let audioChoices = audio.enumerated().map { i, channel in
-            MatroskaAudio(id: channel.trackId, title: Self.title(channel, fallback: "Audio \(i + 1)"))
+            AudioTrack(id: channel.trackId, title: Self.title(channel, fallback: "Audio \(i + 1)"),
+                       language: channel.language)
         }
         if self.audioChoices != audioChoices { self.audioChoices = audioChoices }
+        if !choseAudio, let best = PlaybackLanguage.audioIndex(in: audioChoices, language: audioLanguage),
+           !audio[best].isSelected {
+            audio[best].isSelectedExclusively = true
+        }
         let selected = audio.first(where: \.isSelected)?.trackId
         if selected != selectedAudio { selectedAudio = selected }
         let tracks = decoder.textTracks
         let newIDs = tracks.map(\.trackId)
-        guard channelIDs != newIDs else { return }
-        channelIDs = newIDs
-        captions = tracks.enumerated().map { i, track in
+        let captions = tracks.enumerated().map { i, track in
             let name = Self.title(track, fallback: "Subtitles \(i + 1)")
             return CaptionChoice(index: i, title: name, language: track.language,
-                                 forced: name.localizedCaseInsensitiveContains("forced"),
+                                 forced: PlaybackLanguage.forced(track.trackDescription ?? ""),
                                  suggested: track.isSelected)
         }
+        // Labels can arrive after IDs. A selection change by itself must not
+        // restart automatic captions or replace a manual choice.
+        guard channelIDs != newIDs || !self.captions.elementsEqual(captions, by: {
+            $0.title == $1.title && $0.language == $1.language && $0.forced == $1.forced
+        }) else { return }
+        channelIDs = newIDs
+        self.captions = captions
         event?(.tracks)
     }
 
@@ -234,7 +247,7 @@ final class MatroskaEngine {
             guard state == .playing, decoder.hasVideoOut, decoder.videoSize.width > 0,
                   current > 0, renderedFrames > 0 else { return }
             seekTarget = nil
-            if initialPosition > 0 { decoder.audio?.isMuted = muted }
+            decoder.audio?.isMuted = muted
             time = current
             began = true
             lastMotion = now

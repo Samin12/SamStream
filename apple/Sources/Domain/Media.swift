@@ -101,6 +101,21 @@ struct MediaVersion: Identifiable, Hashable, Sendable {
     var container: String? = nil
     var quality: String? = nil
     var recommended: Bool = false
+    var preferred = false
+    /// Normalized language hints, never delivery URLs or raw track payloads.
+    var audioLanguages: [String] = []
+    var subtitleLanguages: [String] = []
+
+    /// Compute these labels on demand. A playback probe can replace stale
+    /// language hints without changing the format, size or saved identity.
+    var displayDetail: String {
+        func label(_ kind: String, _ codes: [String]) -> String {
+            let names = codes.filter { $0 != "und" }.compactMap { Locale.current.localizedString(forLanguageCode: $0) }
+            return names.isEmpty ? "" : "\(kind) \(names.joined(separator: ", "))"
+        }
+        return [detail, label("Audio", audioLanguages), label("Subtitles", subtitleLanguages)]
+            .filter { !$0.isEmpty }.joined(separator: "  ·  ")
+    }
 }
 
 struct SubtitleTrack: Identifiable, Hashable, Sendable {
@@ -120,6 +135,8 @@ struct ResolvedStream: Sendable {
     var subtitles: [SubtitleTrack] = []
     var duration: Double = 0
     var playMethod: String = "DirectPlay"
+    var audioLanguages: [String] = []
+    var subtitleLanguages: [String] = []
 }
 
 struct PlaybackRequest: Identifiable, Sendable {
@@ -163,6 +180,7 @@ protocol MediaService: Sendable {
     func similar(itemID: String) async throws -> [MediaItem]
     func artwork(for item: MediaItem, kind: ArtKind, width: Int) async throws -> Data
     func versions(itemID: String, refresh: Bool) async throws -> [MediaVersion]
+    func rememberVersion(item: MediaItem, version: MediaVersion) async
     func resolve(itemID: String, versionID: String) async throws -> ResolvedStream
     func subtitle(_ track: SubtitleTrack) async throws -> Data
     func report(_ update: PlaybackUpdate) async throws
@@ -170,4 +188,5 @@ protocol MediaService: Sendable {
 
 extension MediaService {
     func genres(in library: Library) async throws -> [CatalogGenre] { [] }
+    func rememberVersion(item: MediaItem, version: MediaVersion) async {}
 }

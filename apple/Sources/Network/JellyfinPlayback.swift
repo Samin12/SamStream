@@ -63,9 +63,7 @@ private struct Source: Decodable {
         }
 
         var forced: Bool {
-            let titles = [DisplayTitle, Title].compactMap { $0 }.joined(separator: " ")
-            return IsForced == true || titles.range(of: #"(?i)\b(?:forced|signs?|songs?)\b"#,
-                                                    options: .regularExpression) != nil
+            IsForced == true || PlaybackLanguage.forced([DisplayTitle, Title].compactMap { $0 }.joined(separator: " "))
         }
     }
     let Id: String?
@@ -91,6 +89,42 @@ private struct Source: Decodable {
             aiostreams?.torrent == nil && aiostreams?.usenet == nil
     }
 
+    /// AIOStreams sometimes supplies only placeholder Audio rows and an
+    /// unordered language list. Prefer actual track tags if any are present.
+    private func languages(_ kind: String) -> [String] {
+        var result = [String]()
+        var tagged = false
+        var untagged = false
+        for entry in MediaStreams ?? [] {
+            guard let track = entry.track, track.Type?.lowercased() == kind else { continue }
+            // A synthetic row may concatenate multiple language names in a
+            // single display title. It does not describe one particular track.
+            let hint = kind == "audio" && (track.DisplayTitle?.contains(",") == true)
+                ? track.Title : track.label
+            guard let code = PlaybackLanguage.code(track.Language, title: hint ?? "") else {
+                untagged = true
+                continue
+            }
+            tagged = true
+            guard !PlaybackLanguage.commentary(track.label ?? ""), !PlaybackLanguage.commentary(track.Title ?? ""),
+                  kind != "subtitle" || !track.forced else { continue }
+            if !result.contains(code) { result.append(code) }
+        }
+        if !tagged && kind == "audio" {
+            untagged = false
+            for language in aiostreams?.languages ?? [] {
+                guard let code = PlaybackLanguage.code(language) else { untagged = true; continue }
+                if !result.contains(code) { result.append(code) }
+            }
+        }
+        // A second track with no tag may still be the requested language.
+        if kind == "audio" && untagged && !result.isEmpty { result.append("und") }
+        return result
+    }
+
+    var audioLanguages: [String] { languages("audio") }
+    var subtitleLanguages: [String] { languages("subtitle") }
+
     var version: MediaVersion? {
         guard isDirect, let id = sourceID, !id.isEmpty else { return nil }
         if let path = Path, !path.isEmpty, let url = URL(string: path), url.scheme != nil,
@@ -108,10 +142,8 @@ private struct Source: Decodable {
             return ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
         }
         let quality = aiostreams?.resolution ?? aiostreams?.quality
-        let detail = [
-            container?.uppercased(), aiostreams?.encode,
-            aiostreams?.languages?.prefix(3).joined(separator: ", "), size
-        ].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: "  ·  ")
+        let detail = [container?.uppercased(), aiostreams?.encode, size]
+            .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: "  ·  ")
         let first = Name?.split(whereSeparator: \.isNewline).first.map(String.init)
         let label = first.flatMap { line -> String? in
             guard !line.contains("://"), line.range(of: #"(?i)(api[_-]?key|token|password)\s*[:=]"#, options: .regularExpression) == nil else {
@@ -121,7 +153,8 @@ private struct Source: Decodable {
         }
         return MediaVersion(
             id: id, name: label ?? quality ?? "Video", detail: detail,
-            container: container, quality: quality, recommended: recommended
+            container: container, quality: quality, recommended: recommended,
+            audioLanguages: audioLanguages, subtitleLanguages: subtitleLanguages
         )
     }
 }
@@ -153,7 +186,7 @@ extension JellyfinClient {
         var query = ["userId": user]
         let listing = versionID == nil
         if listing {
-            query["MediaSourceFields"] = "Id,Name,Type,Path,Container,Size,RequiredHttpHeaders,SupportsDirectPlay,aiostreams"
+            query["MediaSourceFields"] = "Id,Name,Type,Path,Container,Size,RequiredHttpHeaders,SupportsDirectPlay,MediaStreams,aiostreams"
         }
         let options = PlaybackOptions(
             UserId: user, MediaSourceId: versionID, IsPlayback: listing ? nil : true, Fresh: listing ? true : nil,
@@ -211,7 +244,8 @@ extension JellyfinClient {
         }.filter { seen.insert($0.id).inserted }
         return ResolvedStream(
             url: url, sourceID: versionID, playSessionID: playID, subtitles: tracks,
-            duration: max(0, source.RunTimeTicks ?? 0) / 10_000_000
+            duration: max(0, source.RunTimeTicks ?? 0) / 10_000_000,
+            audioLanguages: source.audioLanguages, subtitleLanguages: source.subtitleLanguages
         )
     }
 

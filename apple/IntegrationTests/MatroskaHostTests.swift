@@ -104,7 +104,7 @@ final class MatroskaHostTests: XCTestCase {
 
     /// Use a separate non-interactive test window. No foreground activation,
     /// key-window change or replacement of the host app's content is needed.
-    @MainActor private func attachSurface(to engine: MatroskaEngine) throws -> @MainActor () -> Void {
+    @MainActor func attachSurface(to engine: MatroskaEngine) throws -> @MainActor () -> Void {
         let surface = MatroskaSurface(engine: engine).frame(width: 320, height: 180)
         #if os(iOS)
         let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
@@ -215,7 +215,7 @@ final class MatroskaHostTests: XCTestCase {
         XCTAssertTrue(unexpected.isEmpty, "Unexpected playback calls: \(unexpected)")
     }
 
-    @MainActor private func wait(
+    @MainActor func wait(
         for goal: String, on controller: PlaybackController, timeout: Duration = .seconds(15),
         until condition: () -> Bool
     ) async throws {
@@ -244,7 +244,7 @@ final class MatroskaHostTests: XCTestCase {
 
 /// This server advertises a single choice. Even opening it is unexpected when
 /// the viewer merely inspects the available versions and dismisses the picker.
-private actor SingleVersionService: MediaService {
+actor SingleVersionService: MediaService {
     private(set) var unexpectedCalls: [String] = []
     private(set) var updates: [PlaybackUpdate] = []
     let sample: ResolvedStream?

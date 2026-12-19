@@ -4,8 +4,8 @@ Use your AIOStreams library on iPhone, iPhone Duo, iPad and Mac. One SwiftUI pro
 
 ## Install
 
-- **Mac** · [Download the signed and notarized universal app](https://github.com/Samin12/SamStream/releases/download/samstream-v1.0.2/SamStream-1.0.2-macOS.zip), unzip it, drag SamStream to Applications and open it. Requires macOS 15 or later on Apple silicon or Intel. A [SHA-256 checksum](https://github.com/Samin12/SamStream/releases/download/samstream-v1.0.2/SamStream-1.0.2-macOS.zip.sha256) is included in the release.
-- **iPhone and iPad** · Requires iOS or iPadOS 18 or later. Internal testers can install from their TestFlight invitation. To build your own copy, follow the Xcode steps below.
+- **Mac** · [Download the signed and notarized universal app](https://github.com/Samin12/SamStream/releases/download/samstream-v1.0.3/SamStream-1.0.3-macOS.zip), unzip it, drag SamStream to Applications and open it. Requires macOS 15 or later on Apple silicon or Intel. A [SHA-256 checksum](https://github.com/Samin12/SamStream/releases/download/samstream-v1.0.3/SamStream-1.0.3-macOS.zip.sha256) is included in the release.
+- **iPhone and iPad** · Requires iOS or iPadOS 18 or later. Invited testers can install through TestFlight. To build your own copy, follow the Xcode steps below.
 
 Choose **Explore the demo** to try seven short films, three collections of episodes, two video qualities and timed English subtitles offline. To test MKV, choose **Discover → Earthbound → Versions → Matroska (MKV)** for H.264 with embedded English SRT and ASS subtitles, or **Earthrise** for HEVC Main 10 with AC-3 audio and styled ASS captions. All demo history and favorites are fictional. Exiting the demo clears them.
 
@@ -14,9 +14,9 @@ Choose **Explore the demo** to try seven short films, three collections of episo
 1. Keep **Midnight Ignite · AIOStreams Stable** for that community instance, or select the pencil and enter the HTTPS address of your AIOStreams Jellyfin endpoint. The preset is a public server address. It contains no account or profile.
 2. Choose **Quick Connect**. Leave the six-digit code on screen.
 3. On a device signed in to the same server, open **Settings → Account → Quick Connect** and approve that code. From a signed-in SamStream device, open **You → Quick Connect**, enter the code and choose **Approve device**. Approve only a device you recognize.
-4. Your library opens after approval. Sign out under **You** to switch servers on this device. If a code expires, cancel and request a new one.
+4. After approval, choose the server profile or **Add profile** for your own list and progress on this device. To switch servers, return to the server profile and sign out under **You**. If a code expires, cancel and request a new one.
 
-SamStream stores the signed-in session in the device Keychain. Use a server you trust. It receives search terms, favorites and playback events to keep your profile in sync. Artwork, video and previews can come from hosts your server selects. There are no analytics, ads, bundled provider keys or third-party catalog subscriptions.
+SamStream stores the signed-in session in the device Keychain. Use a server you trust. It receives searches and media requests from every viewer. The main profile also sends favorites and playback events to sync your library. Artwork, video and previews can come from hosts your server selects. There are no analytics, ads, bundled provider keys or third-party catalog subscriptions.
 
 ### Sign in once across Apple devices
 
@@ -28,11 +28,21 @@ TestFlight builds and Mac builds provisioned for iCloud Keychain support **Autom
 
 Each device gets its own session. Existing logins take priority. Signing out on one device keeps it signed out until you choose a sign-in method. Turning off Automatic sign-in removes the shared Keychain item and leaves connected devices signed in. Quick Connect remains available on every build.
 
+## Who’s watching?
+
+Open **You → Switch profiles → Add profile**, choose a face, enter a name and select **Create profile**. On a Mac you can also press **Shift-Command-P**. With two or more viewers, SamStream asks who’s watching each time the app starts. Use **Manage profiles** to rename a profile, change its avatar or remove an extra viewer and their saved activity.
+
+- **Server profile** keeps your existing favorites and watch progress in sync with your signed-in account.
+- **On this device** gives each extra viewer separate favorites, Continue Watching, watched episodes and Up Next. SamStream stores these locally under the same server and account. Signing back in to that account on the same installation restores them. They do not travel with the iCloud sign-in.
+- Each of the six available profiles remembers its own playback preferences and the last version that actually played for each title or episode. A version must still be available in a fresh listing. Opening the version picker alone saves nothing.
+
+These profiles organize viewing on a shared device. Anyone with access to the app can switch between them. All viewers use the same authorized catalog and sources. A TestFlight invitation gives access to the app only. For separate accounts or cross-device access to an independent library, sign in on each device with the appropriate server account.
+
 ## Watch
 
-- **Home** shows your recent titles and prioritizes US movie and TV rows when your profile supplies them. Use **Discover** to change catalogs and genres, or **Search** to find a title. Select a heart to sync a favorite.
-- **Play** starts a compatible version automatically. **Continue watching** resumes directly. For a specific quality, select **Versions** in the details or playback options. A failed automatic start tries alternative versions when available. A preview opens in the player for direct video, or in the external viewer for a web trailer.
-- **Subtitles** start automatically on each title and version. English is preferred initially. Change the preferred language under **You → Playback**, or use the subtitle menu while watching. SamStream checks embedded tracks and the server’s text tracks and tries another track when one fails. If none works, try a different version. Silent or uncaptioned media may have no usable track.
+- **Home** shows your recent titles and prioritizes US movie and TV rows when your profile supplies them. Use **Discover** to change catalogs and genres, or **Search** to find a title. Select a heart to save a favorite for the current viewer.
+- **Play** looks for your preferred audio first, then full subtitles, the version you last played and native compatibility. If all versions explicitly list other audio languages, choose a version manually or refresh. A track with no language tag can only be identified if the source supplies more information. **Continue watching** resumes directly. For a specific quality, select **Versions** in the details or playback options. A failed automatic start tries alternative versions when available. A preview opens in the player for direct video, or in the external viewer for a web trailer.
+- **Audio and subtitles** start in English when available, even when the file defaults to another language. Change either language under **You → Playback**, or pick a track for just the current video. Full subtitles take priority over signs-only tracks. A source without English audio or captions cannot supply them automatically. SamStream checks embedded tracks and the server’s text tracks and tries another track when one fails. If none works, try a different version. Silent or uncaptioned media may have no usable track.
 - **Up next** starts the following episode after five seconds. Cancel the countdown or turn off **Autoplay next episode** under **You → Playback**.
 - **iPhone Duo** keeps the current title and playback session across posture changes. In the half-open position the video and controls occupy separate panels.
 
@@ -52,7 +62,7 @@ xcodebuild -project apple/SamStream.xcodeproj -scheme SamStream-macOS -destinati
 xcodebuild -project apple/SamStream.xcodeproj -scheme SamStream-iOS -showdestinations
 ```
 
-For iOS, select one of the listed simulators in Xcode and run **Product → Test**. The [host tests](IntegrationTests/HostTests.swift) run inside each app. The [MKV host tests](IntegrationTests/MatroskaHostTests.swift) check real video output, embedded captions, pause, seek, resume, completion and opening the picker without playing. Set `TEST_RUNNER_SAMSTREAM_TEST_HTTPS=1` before `xcodebuild test` to exercise the same sample over HTTPS from this fork. The [Swift tests](Tests/) cover the HTTP contract with fixtures, account state, playback, caption timing, progress and decoded video frames. Tests require no personal login. The Xcode project is checked in. After changing the file layout, regenerate it with XcodeGen from this directory using [project.yml](project.yml).
+For iOS, select one of the listed simulators in Xcode and run **Product → Test**. The [host tests](IntegrationTests/HostTests.swift) run inside each app. The [MKV host tests](IntegrationTests/MatroskaHostTests.swift) check real video output, embedded captions, pause, seek, resume, completion and opening the picker without playing. Set `TEST_RUNNER_SAMSTREAM_TEST_HTTPS=1` before `xcodebuild test` to exercise the same sample over HTTPS from this fork. The [language tests](IntegrationTests/LanguagePlaybackTests.swift) use [generated multilingual test clips](Tools/make-language-samples.sh) with French defaults, English audio and full English captions. The test bundle keeps these fixtures out of the app. The [Swift tests](Tests/) cover the HTTP contract with fixtures, account state, playback, caption timing, progress and decoded video frames. Tests require no personal login. The Xcode project is checked in. After changing the file layout, regenerate it with XcodeGen from this directory using [project.yml](project.yml).
 
 ## Distribution builds
 

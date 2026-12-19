@@ -6,16 +6,14 @@ struct LibraryShell: View {
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     #endif
+    @Environment(ViewerProfiles.self) private var viewers
+    @State private var openProfiles = false
     @State private var model: LibraryModel
     @State private var cache: ArtworkCache
     @State private var halfOpen = false
 
-    init(session: ServerSession?) {
-        let service: any MediaService
-        if let session {
-            service = JellyfinClient(server: session.server, deviceID: session.deviceID, session: session)
-        } else { service = DemoService() }
-        _model = State(initialValue: LibraryModel(service: service, isDemo: session == nil))
+    init(service: any MediaService, isDemo: Bool) {
+        _model = State(initialValue: LibraryModel(service: service, isDemo: isDemo))
         _cache = State(initialValue: ArtworkCache(service))
     }
 
@@ -23,7 +21,7 @@ struct LibraryShell: View {
         @Bindable var bind = model
         ZStack {
             GeometryReader { proxy in
-                let division = activeDivision(proxy)
+                let division = HingeMonitor.activeDivision(proxy, halfOpen: halfOpen)
                 let twoColumns = regular(proxy.size.width) && division == nil
                 Group {
                     if let division {
@@ -50,20 +48,32 @@ struct LibraryShell: View {
             .allowsHitTesting(model.playing == nil)
             #if os(macOS)
             if let request = model.playing {
-                PlayerScreen(request: request, service: model.service, onAdvance: model.advanced, onLateReport: model.lateProgress, onClose: model.closedPlayer)
+                PlayerScreen(request: request, service: model.service, settings: viewers.active?.playback ?? ViewerPlayback(),
+                             onAdvance: model.advanced, onLateReport: model.lateProgress, onClose: model.closedPlayer)
                     .id(request.id).background(Color.black).zIndex(10)
             }
             #endif
         }
         #if os(iOS)
         .fullScreenCover(item: $bind.playing) { request in
-            PlayerScreen(request: request, service: model.service, onAdvance: model.advanced, onLateReport: model.lateProgress, onClose: model.closedPlayer)
+            PlayerScreen(request: request, service: model.service, settings: viewers.active?.playback ?? ViewerPlayback(),
+                             onAdvance: model.advanced, onLateReport: model.lateProgress, onClose: model.closedPlayer)
                 .interactiveDismissDisabled()
         }
         #endif
         .environment(model)
         .environment(\.artworkCache, cache)
-        .sheet(isPresented: $bind.showingAccount) { AccountSheet() }
+        .sheet(isPresented: $bind.showingAccount, onDismiss: {
+            if openProfiles {
+                openProfiles = false
+                viewers.showPicker()
+            }
+        }) {
+            AccountSheet { openProfiles = true }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .switchProfiles)) { _ in
+            if model.playing == nil && !model.showingAccount { viewers.showPicker() }
+        }
         .alert("Couldn’t update favorites", isPresented: Binding(
             get: { model.errorNotice != nil }, set: { if !$0 { model.errorNotice = nil } }
         )) {
@@ -93,25 +103,6 @@ struct LibraryShell: View {
         #else
         horizontalSizeClass == .regular && width >= 680
         #endif
-    }
-
-    private func activeDivision(_ geometry: GeometryProxy) -> CGRect? {
-        #if os(iOS) && compiler(>=6.4)
-        if #available(iOS 27.1, *) {
-            if let region = geometry.reservedRegions(kind: .division, layoutDirectionBehavior: .fixed)
-                .first(where: { $0.isActive && $0.frame.intersects(CGRect(origin: .zero, size: geometry.size)) }) {
-                return region.frame
-            }
-            // During a posture transition the sensor can change before the reserved band is published.
-            if halfOpen, min(geometry.size.width, geometry.size.height) > 500 {
-                if geometry.size.width >= geometry.size.height {
-                    return CGRect(x: 0, y: geometry.size.height / 2 - 4, width: geometry.size.width, height: 8)
-                }
-                return CGRect(x: geometry.size.width / 2 - 4, y: 0, width: 8, height: geometry.size.height)
-            }
-        }
-        #endif
-        return nil
     }
 
     /// A vertical hinge becomes a book with the featured title on one page.
@@ -165,7 +156,27 @@ struct LibraryShell: View {
 
 }
 
-private struct HingeMonitor: ViewModifier {
+struct HingeMonitor: ViewModifier {
+    static func activeDivision(_ geometry: GeometryProxy, halfOpen: Bool) -> CGRect? {
+        #if os(iOS) && compiler(>=6.4)
+        if #available(iOS 27.1, *) {
+            if let region = geometry.reservedRegions(kind: .division, layoutDirectionBehavior: .fixed)
+                .first(where: { $0.isActive && $0.frame.intersects(CGRect(origin: .zero, size: geometry.size)) }) {
+                return region.frame
+            }
+            // During a posture transition the sensor can change before the reserved band is published.
+            if halfOpen, min(geometry.size.width, geometry.size.height) > 500 {
+                if geometry.size.width >= geometry.size.height {
+                    return CGRect(x: 0, y: geometry.size.height / 2 - 4, width: geometry.size.width, height: 8)
+                }
+                return CGRect(x: geometry.size.width / 2 - 4, y: 0, width: 8, height: geometry.size.height)
+            }
+        }
+        #endif
+        return nil
+    }
+
+
     @Binding var halfOpen: Bool
     func body(content: Content) -> some View {
         #if os(iOS) && compiler(>=6.4)
@@ -203,6 +214,7 @@ private enum Destination: String, CaseIterable {
 }
 
 private struct DestinationButton: View {
+    @Environment(ViewerProfiles.self) private var viewers
     @Environment(LibraryModel.self) private var model
     let destination: Destination
     var rail = false
@@ -219,11 +231,15 @@ private struct DestinationButton: View {
             if let section { model.select(section) } else { model.showingAccount = true }
         } label: {
             VStack(spacing: 4) {
-                Image(systemName: destination.symbol)
-                    .accessibilityHidden(true)
-                    .font(.system(size: rail ? 20 : 18, weight: .medium))
-                    .foregroundStyle(destination == .you ? Film.highlight : (selected ? .white : .white.opacity(0.66)))
-                    .frame(height: 22)
+                if destination == .you, let viewer = viewers.active {
+                    ProfileAvatar(avatar: viewer.avatar, size: rail ? 26 : 22).accessibilityHidden(true)
+                } else {
+                    Image(systemName: destination.symbol)
+                        .accessibilityHidden(true)
+                        .font(.system(size: rail ? 20 : 18, weight: .medium))
+                        .foregroundStyle(selected ? .white : .white.opacity(0.66))
+                        .frame(height: 22)
+                }
                 if textVisible {
                     Text(destination.rawValue)
                         .font(.system(size: rail ? 11 : 10, weight: .medium)).lineLimit(1)
@@ -236,7 +252,12 @@ private struct DestinationButton: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .help(destination == .you ? "Account & Server" : destination.rawValue)
+        .contextMenu {
+            if destination == .you {
+                Button("Switch profiles", systemImage: "person.2") { viewers.showPicker() }
+            }
+        }
+        .help(destination == .you ? "Profiles & Account" : destination.rawValue)
         .accessibilityLabel(destination == .you ? "You, account and server" : destination.rawValue)
         .accessibilityIdentifier(section.map { "tab.\($0)" } ?? "account.open")
         .accessibilityAddTraits(selected ? .isSelected : [])

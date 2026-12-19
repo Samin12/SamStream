@@ -8,15 +8,17 @@ struct JellyfinClient: ConnectionService, MediaService {
     let deviceID: String
     private let session: ServerSession?
     private let urlSession: URLSession
+    let includeServerActivity: Bool
 
     init(
         server: URL, deviceID: String, session: ServerSession? = nil,
-        urlSession: URLSession = JellyfinClient.makeSession()
+        urlSession: URLSession = JellyfinClient.makeSession(), includeServerActivity: Bool = true
     ) {
         self.server = server
         self.deviceID = deviceID
         self.session = session
         self.urlSession = urlSession
+        self.includeServerActivity = includeServerActivity
     }
 
     static func makeSession() -> URLSession {

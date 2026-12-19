@@ -20,6 +20,7 @@ final class Account {
     private(set) var phase: Phase = .restoring
     private(set) var session: ServerSession?
     private(set) var changeID = UUID()
+    private(set) var justConnected = false
     var serverText = ServerAddress.community
     var message: String?
     var supportsCloud: Bool { cloud != nil }
@@ -134,7 +135,7 @@ final class Account {
                         phase = .saving
                         try await vault.save(signed)
                         await cloud?.setSuppressed(false)
-                        activate(signed)
+                        activate(signed, justConnected: true)
                         return
                     } catch ServiceError.rateLimited(let seconds) {
                         message = "Waiting for the server. We’ll try again shortly."
@@ -166,8 +167,9 @@ final class Account {
         activate(nil)
     }
 
-    private func activate(_ value: ServerSession?) {
+    private func activate(_ value: ServerSession?, justConnected: Bool = false) {
         stopDiscovery()
+        self.justConnected = justConnected
         cloudMessage = nil
         cloudStatus = .checking
         session = value

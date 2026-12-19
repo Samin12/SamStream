@@ -141,3 +141,50 @@ final class HostTests: XCTestCase {
         }
     }
 }
+
+extension HostTests {
+    @MainActor func testViewerRelaunchInAppSandboxRestoresOnlyItsOwnListProgressAndVersion() async throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        let address = try ServerAddress.parse("https://fixture.invalid/jellyfin")
+        let fixture = ServerSession(server: address, deviceID: "fixture", userID: "one",
+                                    name: "Fixture", token: UUID().uuidString)
+        let store = ViewerStore(session: fixture, directory: root)
+        let main = try XCTUnwrap(store.load().first)
+        let other = try store.add(name: "Ocean", avatar: 4)
+        let first = ViewerMediaService(base: DemoService(), profile: other, store: store)
+        let movie = try await first.item(id: "moon")
+        try await first.setFavorite(itemID: movie.id, favorite: true)
+        let choices = try await first.versions(itemID: movie.id, refresh: false)
+        let sd = try XCTUnwrap(choices.first(where: { $0.id == "sd" }))
+        let controller = PlaybackController(request: PlaybackRequest(item: movie, chooseVersion: true),
+                                            service: first, initiallyMuted: true)
+        defer { controller.disappeared() }
+        controller.open()
+        try await waitFor { controller.stage == .choosing }
+        controller.choose(sd)
+        try await waitFor { controller.playing && controller.caption != nil }
+        controller.seek(to: 8)
+        try await waitFor { controller.position >= 7.9 }
+        var closed = false
+        controller.close { closed = true }
+        try await waitFor { closed }
+
+        let reopened = ViewerStore(session: fixture, directory: root)
+        XCTAssertEqual(try reopened.load(), [main, other])
+        let library = DemoService()
+        let local = ViewerMediaService(base: library, profile: other, store: reopened)
+        let owner = ViewerMediaService(base: library, profile: main, store: reopened)
+        let saved = try await local.favorites()
+        let recent = try await local.resume()
+        let preferred = try await local.versions(itemID: movie.id, refresh: true)
+        XCTAssertEqual(saved.map(\.id), [movie.id])
+        XCTAssertEqual(recent.first?.id, movie.id)
+        XCTAssertGreaterThanOrEqual(recent.first?.position ?? 0, 7.9)
+        XCTAssertEqual(preferred.filter(\.preferred).map(\.id), ["sd"])
+        let untouched = try await owner.item(id: movie.id)
+        XCTAssertFalse(untouched.favorite)
+        XCTAssertEqual(untouched.position, 0)
+        let original = try await owner.versions(itemID: movie.id, refresh: false)
+        XCTAssertFalse(original.contains(where: \.preferred))
+    }
+}

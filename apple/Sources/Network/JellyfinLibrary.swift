@@ -8,9 +8,9 @@ private struct ItemList: Decodable {
     let TotalRecordCount: Int?
     let StartIndex: Int?
 
-    var media: [MediaItem] {
+    func media(includeActivity: Bool) -> [MediaItem] {
         var seen = Set<String>()
-        return Items.compactMap(\.media).filter { seen.insert($0.id).inserted }
+        return Items.compactMap { $0.media(includeActivity: includeActivity) }.filter { seen.insert($0.id).inserted }
     }
 
     func nextOffset(from offset: Int) -> Int? {
@@ -88,7 +88,7 @@ private struct Item: Decodable {
         ) != nil
     }
 
-    var media: MediaItem? {
+    func media(includeActivity: Bool) -> MediaItem? {
         guard let id = Id, !id.isEmpty, let name = Name, !name.isEmpty else { return nil }
         let kind: MediaKind
         switch Type?.lowercased() {
@@ -107,11 +107,12 @@ private struct Item: Decodable {
         let nativeTrailer = trailers.first { ["mp4", "mov", "m4v", "m3u8"].contains($0.pathExtension.lowercased()) }
         let primaryFromShow = kind == .episode && SeriesId != nil
         let parentBackdrop = BackdropImageTags?.first == nil && ParentBackdropItemId != nil
-        let position = max(0, UserData?.PlaybackPositionTicks ?? 0) / 10_000_000
+        let activity = includeActivity ? UserData : nil
+        let position = max(0, activity?.PlaybackPositionTicks ?? 0) / 10_000_000
         var duration = max(0, RunTimeTicks ?? 0) / 10_000_000
         // Some catalog entries omit runtime even though the saved play session
         // provides both elapsed time and the fraction watched.
-        if duration == 0, position > 0, let percent = UserData?.PlayedPercentage, percent > 0, percent <= 100 {
+        if duration == 0, position > 0, let percent = activity?.PlayedPercentage, percent > 0, percent <= 100 {
             let inferred = position * 100 / percent
             if inferred.isFinite { duration = inferred }
         }
@@ -120,7 +121,7 @@ private struct Item: Decodable {
             id: id, name: name, kind: kind, overview: Overview ?? "", year: ProductionYear,
             rating: CommunityRating, certification: OfficialRating, genres: Genres ?? [], cast: cast,
             duration: duration, position: position,
-            favorite: UserData?.IsFavorite ?? false, played: UserData?.Played ?? false,
+            favorite: activity?.IsFavorite ?? false, played: activity?.Played ?? false,
             seriesID: SeriesId, seriesName: SeriesName, seasonID: SeasonId,
             seasonNumber: kind == .season ? IndexNumber : ParentIndexNumber,
             episodeNumber: kind == .episode ? IndexNumber : nil,
@@ -143,6 +144,7 @@ extension JellyfinClient {
         query["userId"] = try signedIn.userID
         if path.first != "UserViews", path.first != "Genres" {
             query["Fields"] = [fields["Fields"], "ProviderIds"].compactMap { $0 }.joined(separator: ",")
+            if !includeServerActivity { query["EnableUserData"] = "false" }
         }
         let data = try await send(path, query: query)
         return try decode(ItemList.self, data)
@@ -194,17 +196,17 @@ extension JellyfinClient {
             query["GenreIds"] = genre.id
         }
         let page = try await items(["Items"], query)
-        return MediaPage(items: page.media, nextOffset: page.nextOffset(from: start))
+        return MediaPage(items: page.media(includeActivity: includeServerActivity), nextOffset: page.nextOffset(from: start))
     }
 
     func resume() async throws -> [MediaItem] {
-        try await items(["UserItems", "Resume"], ["Limit": "24", "MediaTypes": "Video"]).media
+        try await items(["UserItems", "Resume"], ["Limit": "24", "MediaTypes": "Video"]).media(includeActivity: includeServerActivity)
     }
 
     func nextUp(seriesID: String?) async throws -> [MediaItem] {
         var query = ["Limit": "24", "EnableResumable": "false"]
         if let seriesID { query = ["SeriesId": seriesID, "Limit": "1"] }
-        return try await items(["Shows", "NextUp"], query).media
+        return try await items(["Shows", "NextUp"], query).media(includeActivity: includeServerActivity)
     }
 
     /// Favorites and season pickers need the entire list, even when the server
@@ -221,7 +223,7 @@ extension JellyfinClient {
             let page = try await items(path, fields)
             // A server ignoring StartIndex must not keep returning its first page.
             if let actual = page.StartIndex, actual != start { break }
-            let additions = page.media.filter { seen.insert($0.id).inserted }
+            let additions = page.media(includeActivity: includeServerActivity).filter { seen.insert($0.id).inserted }
             if start > 0, page.StartIndex == nil, additions.isEmpty { break }
             all.append(contentsOf: additions)
             offset = page.nextOffset(from: start)
@@ -247,7 +249,7 @@ extension JellyfinClient {
         guard text.count >= 2 else { return [] }
         return try await items(["Items"], [
             "SearchTerm": text, "Recursive": "true", "IncludeItemTypes": "Movie,Series", "Limit": "48"
-        ]).media
+        ]).media(includeActivity: includeServerActivity)
     }
 
     func item(id: String) async throws -> MediaItem {
@@ -256,12 +258,12 @@ extension JellyfinClient {
         let details = try await items(["Items"], [
             "Ids": id, "Fields": "Overview,Genres,People,RemoteTrailers,ProductionLocations,Taglines,Studios"
         ])
-        guard let result = details.media.first(where: { $0.id == id }) else { throw ServiceError.unavailable }
+        guard let result = details.media(includeActivity: includeServerActivity).first(where: { $0.id == id }) else { throw ServiceError.unavailable }
         return result
     }
 
     func seasons(seriesID: String) async throws -> [MediaItem] {
-        try await items(["Shows", seriesID, "Seasons"]).media
+        try await items(["Shows", seriesID, "Seasons"]).media(includeActivity: includeServerActivity)
     }
 
     func episodes(seriesID: String, seasonID: String) async throws -> [MediaItem] {
@@ -269,7 +271,7 @@ extension JellyfinClient {
     }
 
     func similar(itemID: String) async throws -> [MediaItem] {
-        try await items(["Items", itemID, "Similar"], ["Limit": "20"]).media
+        try await items(["Items", itemID, "Similar"], ["Limit": "20"]).media(includeActivity: includeServerActivity)
     }
 
     func artwork(for item: MediaItem, kind: ArtKind, width: Int) async throws -> Data {

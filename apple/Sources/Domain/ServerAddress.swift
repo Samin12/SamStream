@@ -33,6 +33,7 @@ enum ServerAddress {
 }
 
 func displayMessage(_ error: Error) -> String {
+    if let error = error as? ViewerError { return error.localizedDescription }
     if let error = error as? ServiceError { return error.localizedDescription }
     if let error = error as? SessionStorageError { return error.localizedDescription }
     return "Something went wrong. Please try again."

@@ -21,8 +21,12 @@ final class PlaybackController {
     private(set) var player: AVPlayer?
     #if canImport(VLCKit)
     private(set) var matroska: MatroskaEngine?
-    @ObservationIgnored private var choseCaptions = false
     #endif
+    private var choseCaptions = false
+    private var choseAudio = false
+    private var nativeAudioLanguage: String?
+    @ObservationIgnored private var audible: AVMediaSelectionGroup?
+    @ObservationIgnored private var trackRefresh: Task<Void, Never>?
     @ObservationIgnored private var sourceGeneration = 0
     private(set) var playing = false
     private(set) var buffering = false
@@ -41,10 +45,13 @@ final class PlaybackController {
     private(set) var upNext: MediaItem?
     private(set) var nextIn: Int?
     private(set) var choosingManually = false
+    private(set) var languageChoiceNotice: String?
     private let captionLanguage: String
+    private let audioLanguage: String
     private let autoplay: Bool
     private let countdownSeconds: Int
     @ObservationIgnored private var fallbackVersions: [MediaVersion] = []
+    @ObservationIgnored private var failedVersions = 0
     @ObservationIgnored private var episodeLookup: Task<Void, Never>?
     @ObservationIgnored private var countdown: Task<Void, Never>?
     @ObservationIgnored private var autoplayCancelled = false
@@ -73,16 +80,51 @@ final class PlaybackController {
     @ObservationIgnored private var clock: Any?
 
     init(request: PlaybackRequest, service: any MediaService, initiallyMuted: Bool = false,
-         captionLanguage: String = "en", autoplay: Bool = true, countdownSeconds: Int = 5) {
+         captionLanguage: String = "en", audioLanguage: String = "en",
+         autoplay: Bool = true, countdownSeconds: Int = 5) {
         self.request = request
         self.service = service
         self.initiallyMuted = initiallyMuted
-        self.captionLanguage = captionLanguage
+        self.captionLanguage = PlaybackLanguage.code(captionLanguage) ?? "en"
+        self.audioLanguage = PlaybackLanguage.code(audioLanguage) ?? "en"
         self.autoplay = autoplay
         self.countdownSeconds = max(1, countdownSeconds)
         let item = request.item
         resumeAt = request.isPreview || request.startOver || item.played || !item.position.isFinite
             ? 0 : max(0, item.position)
+    }
+
+    var selectedAudioLanguage: String? {
+        #if canImport(VLCKit)
+        if let matroska { return matroska.selectedAudioLanguage }
+        #endif
+        return nativeAudioLanguage
+    }
+
+    /// An untagged stream isn't evidence that a language is missing. Respect
+    /// deliberate changes made in either the native player or our track menus.
+    var languageNotice: String? {
+        guard stage == .watching, !request.isPreview else { return nil }
+        var manualAudio = choseAudio
+        #if canImport(VLCKit)
+        if let matroska { manualAudio = matroska.choseAudio }
+        #endif
+        let resolved = stream?.audioLanguages ?? []
+        let hints = resolved.isEmpty ? selected?.audioLanguages ?? [] : resolved
+        let mismatch = selectedAudioLanguage.map { $0 != audioLanguage } ?? !allowsAutomaticAudio(hints)
+        let audio = !manualAudio && mismatch
+        let captions = !choseCaptions && !loadingTrack && captionsUnavailable
+        let audioName = Locale.current.localizedString(forLanguageCode: audioLanguage) ?? audioLanguage
+        let captionName = Locale.current.localizedString(forLanguageCode: captionLanguage) ?? captionLanguage
+        if audio && captions && audioLanguage == captionLanguage {
+            return "No \(audioName) audio or subtitles in this version."
+        }
+        if audio { return "No \(audioName) audio in this version." }
+        if captions { return "No \(captionName) subtitles in this version." }
+        if !choseCaptions, choices.first(where: { $0.id == selectedTrack })?.forced == true {
+            return "Only partial \(captionName) subtitles are available."
+        }
+        return nil
     }
 
     /// The initial picker can offer both starts. A version switched during
@@ -137,6 +179,8 @@ final class PlaybackController {
     func loadVersions(refresh: Bool = false, automatic: Bool = false) {
         tearDown()
         choosingManually = !automatic
+        languageChoiceNotice = nil
+        failedVersions = 0
         fallbackVersions = []
         selected = nil
         stage = .loading
@@ -147,30 +191,39 @@ final class PlaybackController {
                 let choices = try await service.versions(itemID: id, refresh: refresh)
                 guard let self, !Task.isCancelled else { return }
                 self.clearWait()
-                // Keep the server's configured order within each group. A codec
-                // hint is useful for ranking, never grounds for hiding a result.
-                self.versions = choices.filter(\.recommended) + choices.filter { !$0.recommended }
-                guard let first = self.versions.first else { throw ServiceError.noStream }
-                if automatic {
-                    self.fallbackVersions = Array(self.versions.dropFirst().prefix(2))
-                    self.openVersion(first)
-                } else {
-                    self.stage = .choosing
-                }
+                self.versions = PlaybackLanguage.ordered(choices, audio: self.audioLanguage, subtitles: self.captionLanguage)
+                guard !self.versions.isEmpty else { throw ServiceError.noStream }
+                // Unlabelled tracks are common and remain playable on one tap.
+                // Never open a known mismatch until the viewer explicitly asks.
+                let eligible = self.versions.filter { self.allowsAutomaticAudio($0.audioLanguages) }
+                guard automatic, let first = eligible.first else { self.showVersions(); return }
+                self.fallbackVersions = Array(eligible.dropFirst())
+                self.openVersion(first)
             } catch {
                 if !Task.isCancelled { self?.fail(error) }
             }
         }
     }
 
+    private func allowsAutomaticAudio(_ languages: [String]) -> Bool {
+        PlaybackLanguage.confidence(languages, for: audioLanguage) > 0
+    }
+
     func showVersions() {
         tearDown()
         choosingManually = true
         fallbackVersions = []
+        languageChoiceNotice = nil
+        if !versions.isEmpty && !versions.contains(where: { allowsAutomaticAudio($0.audioLanguages) }) {
+            let name = Locale.current.localizedString(forLanguageCode: audioLanguage) ?? audioLanguage
+            languageChoiceNotice = "No \(name) audio is listed. Choose a version to play anyway or refresh."
+        }
         stage = .choosing
     }
 
     func choose(_ version: MediaVersion) {
+        choosingManually = true
+        languageChoiceNotice = nil
         fallbackVersions = []
         openVersion(version)
     }
@@ -184,8 +237,24 @@ final class PlaybackController {
         loading = Task { [weak self, service] in
             do {
                 let source = try await service.resolve(itemID: id, versionID: version.id)
-                guard !Task.isCancelled else { return }
-                self?.prepare(source)
+                guard let self, !Task.isCancelled else { return }
+                // A fresh probe can contradict the listing. Update our hints
+                // and skip the mismatch before handing any bytes to a player.
+                if let index = self.versions.firstIndex(where: { $0.id == version.id }) {
+                    if !source.audioLanguages.isEmpty { self.versions[index].audioLanguages = source.audioLanguages }
+                    if !source.subtitleLanguages.isEmpty { self.versions[index].subtitleLanguages = source.subtitleLanguages }
+                    self.selected = self.versions[index]
+                }
+                if !self.choosingManually && !self.allowsAutomaticAudio(source.audioLanguages) {
+                    if self.fallbackVersions.isEmpty {
+                        self.selected = nil
+                        self.showVersions()
+                    } else {
+                        self.openVersion(self.fallbackVersions.removeFirst())
+                    }
+                    return
+                }
+                self.prepare(source)
             } catch {
                 if !Task.isCancelled { self?.fail(error) }
             }
@@ -198,7 +267,7 @@ final class PlaybackController {
         if let url = request.previewURL {
             prepare(ResolvedStream(url: url, sourceID: "", playSessionID: ""))
         } else if let selected {
-            choose(selected)
+            openVersion(selected)
         } else {
             loadVersions(refresh: true, automatic: !choosingManually)
         }
@@ -245,6 +314,8 @@ final class PlaybackController {
         #endif
         let item = AVPlayerItem(url: url)
         let player = AVPlayer(playerItem: item)
+        let criteria = AVPlayerMediaSelectionCriteria(preferredLanguages: [audioLanguage], preferredMediaCharacteristics: nil)
+        player.setMediaSelectionCriteria(criteria, forMediaCharacteristic: .audible)
         player.isMuted = initiallyMuted
         self.player = player
         observe(item: item, player: player)
@@ -254,7 +325,7 @@ final class PlaybackController {
     #if canImport(VLCKit)
     private func startMatroska(_ source: ResolvedStream) {
         guard let engine = MatroskaEngine(url: source.url, start: resumeAt, duration: duration,
-                                          muted: initiallyMuted) else {
+                                          muted: initiallyMuted, audioLanguage: audioLanguage) else {
             fail(ServiceError.unsupported)
             return
         }
@@ -369,6 +440,7 @@ final class PlaybackController {
                         // after reporting playback has already started.
                         if self.openingPosition == nil { self.report(.progress, reason: .seek) }
                     case AVPlayerItem.mediaSelectionDidChangeNotification:
+                        self.readAudioSelection(item)
                         guard let group = self.embedded else { return }
                         let native = item.currentMediaSelection.selectedMediaOption(in: group)
                         self.nativeCaptionSelectionChanged(index: native.flatMap { group.options.firstIndex(of: $0) },
@@ -378,6 +450,25 @@ final class PlaybackController {
                 }
             }
         }
+        // A master HLS playlist can gain additional renditions after the
+        // player is ready. Recheck missing tracks without undoing a choice.
+        notifications.append(NotificationCenter.default.addObserver(
+            forName: .AVAssetMediaSelectionGroupsDidChange, object: item.asset, queue: .main
+        ) { [weak self, weak item] _ in
+            Task { @MainActor in
+                guard let self, let item, self.player?.currentItem === item, self.started else { return }
+                self.trackRefresh?.cancel()
+                self.trackRefresh = Task { [weak self] in
+                    await self?.selectNativeAudio(item)
+                    guard let self, !Task.isCancelled, self.player?.currentItem === item,
+                          !self.choseCaptions, !self.loadingTrack else { return }
+                    let active = self.choices.first { $0.id == self.selectedTrack }
+                    if active == nil || active?.generated == true || active?.forced == true {
+                        self.automaticCaptions()
+                    }
+                }
+            }
+        })
     }
 
     private static let generated = AVMediaCharacteristic(rawValue: "public.machine-generated")
@@ -390,23 +481,55 @@ final class PlaybackController {
         // Transcribed explicitly in our caption menu clears the timeline.
         if generated && timeline != nil { return }
         if let index {
+            if started && !generated && selectedTrack != "av:\(index)" { choseCaptions = true }
             clearSidecar()
             selectedTrack = "av:\(index)"
             captionsUnavailable = false
         } else if selectedTrack?.hasPrefix("av:") == true {
+            if started { choseCaptions = true }
             selectedTrack = nil
         }
     }
 
+    private func readAudioSelection(_ item: AVPlayerItem) {
+        guard let audible, let current = item.currentMediaSelection.selectedMediaOption(in: audible) else { return }
+        let language = PlaybackLanguage.code(current.extendedLanguageTag ?? current.locale?.identifier,
+                                             title: current.displayName)
+        if started, nativeAudioLanguage == audioLanguage, language != audioLanguage { choseAudio = true }
+        nativeAudioLanguage = language
+    }
+
+    private func selectNativeAudio(_ item: AVPlayerItem) async {
+        let group = try? await item.asset.loadMediaSelectionGroup(for: .audible)
+        guard !Task.isCancelled, player?.currentItem === item, !choseAudio, let group else { return }
+        audible = group
+        let options = group.options.filter(\.isPlayable)
+        let tracks = options.enumerated().map { index, option in
+            AudioTrack(id: String(index), title: option.displayName,
+                       language: option.extendedLanguageTag ?? option.locale?.identifier,
+                       descriptive: option.hasMediaCharacteristic(.describesVideoForAccessibility)
+                        || option.hasMediaCharacteristic(.isAuxiliaryContent))
+        }
+        if let best = PlaybackLanguage.audioIndex(in: tracks, language: audioLanguage) {
+            // This explicit selection takes precedence over system language and
+            // the file's default, even when both point at the first rendition.
+            item.select(options[best], in: group)
+        }
+        readAudioSelection(item)
+    }
+
     private func begin(item: AVPlayerItem) {
         guard seeking == nil, let player else { return }
-        // Inspect the complete legible group once the item is ready for selection.
-        automaticCaptions()
         measureDuration()
         let target = resumeAt
         let canResume = target > 0 && (duration == 0 || target < duration)
         seeking = Task { [weak self, weak player] in
             guard let player else { return }
+            // An audio change can also choose an associated forced-only track.
+            // Select the dialogue first, then explicitly choose full subtitles.
+            await self?.selectNativeAudio(item)
+            guard !Task.isCancelled, self?.player === player, player.currentItem === item else { return }
+            self?.automaticCaptions()
             if canResume {
                 let time = CMTime(seconds: target, preferredTimescale: 600)
                 let success = await player.seek(to: time, toleranceBefore: .zero, toleranceAfter: .zero)
@@ -542,9 +665,7 @@ final class PlaybackController {
         let item = player?.currentItem
         guard stream != nil else { return }
         let generation = sourceGeneration
-        #if canImport(VLCKit)
         choseCaptions = false
-        #endif
         clearSidecar()
         captionsUnavailable = false
         subtitleProblem = false
@@ -569,7 +690,7 @@ final class PlaybackController {
             // Try independent alternatives if a subtitle provider is unavailable.
             // Keep all native options and the full menu for manual selection.
             var attempts = 0
-            for choice in self.choices {
+            for choice in self.choices where choice.automatic(for: self.captionLanguage) {
                 guard !Task.isCancelled, self.sourceGeneration == generation else { return }
                 if case .server = choice.source {
                     guard attempts < 4 else { continue }
@@ -578,6 +699,10 @@ final class PlaybackController {
                 if await self.apply(choice, to: item) { return }
             }
             guard !Task.isCancelled, self.sourceGeneration == generation else { return }
+            if let group { item?.select(nil, in: group) }
+            #if canImport(VLCKit)
+            self.matroska?.selectSubtitle(nil)
+            #endif
             self.loadingTrack = false
             self.captionsUnavailable = true
         }
@@ -589,9 +714,7 @@ final class PlaybackController {
         guard stream != nil else { return }
         let generation = sourceGeneration
         let item = player?.currentItem
-        #if canImport(VLCKit)
         choseCaptions = true
-        #endif
         subtitles?.cancel()
         loadingTrack = false
         subtitleProblem = false
@@ -731,6 +854,8 @@ final class PlaybackController {
         reportID += 1
         let sequence = reportID
         let previous = lastReport
+        let item = request.item
+        let version = event == .started ? selected : nil
         // Dragging a native scrubber can produce many jumps in a single
         // second. Only the latest queued jump matters to another device.
         if reason == .seek && previousWasSeek { previous?.cancel() }
@@ -738,6 +863,7 @@ final class PlaybackController {
         lastReport = Task { [weak self, service] in
             await previous?.value
             guard !Task.isCancelled else { return }
+            if let version { await service.rememberVersion(item: item, version: version) }
             do {
                 try await service.report(update)
                 self?.syncProblem = false
@@ -755,11 +881,15 @@ final class PlaybackController {
     }
 
     private func fail(_ error: Error?) {
-        if !started, !closing, !fallbackVersions.isEmpty, !request.isPreview {
+        // Keep the original three-attempt limit on network/decoder failures.
+        // A corrected language hint does not count as a broken player.
+        failedVersions += 1
+        if failedVersions < 3, !started, !closing, !fallbackVersions.isEmpty, !request.isPreview {
             let next = fallbackVersions.removeFirst()
             openVersion(next)
             return
         }
+        fallbackVersions = []
         tearDown()
         let message: String
         if let known = error as? ServiceError {
@@ -787,11 +917,17 @@ final class PlaybackController {
         loading = nil
         seeking?.cancel()
         seeking = nil
+        trackRefresh?.cancel()
+        trackRefresh = nil
         heartbeat?.cancel()
         heartbeat = nil
         clearWait()
         clearSidecar()
         embedded = nil
+        audible = nil
+        nativeAudioLanguage = nil
+        choseAudio = false
+        choseCaptions = false
         choices = []
         captionsUnavailable = false
         subtitleProblem = false
@@ -815,7 +951,6 @@ final class PlaybackController {
         #if canImport(VLCKit)
         matroska?.stop()
         matroska = nil
-        choseCaptions = false
         #endif
         player = nil
         playing = false

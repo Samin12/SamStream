@@ -3,7 +3,7 @@
 /// Follow the episode that just played, even if its final progress report
 /// hasn't reached the server or the viewer is rewatching an older season.
 enum NextEpisode {
-    static func after(_ current: MediaItem, service: any MediaService) async throws -> MediaItem? {
+    static func after(_ current: MediaItem, service: any MediaService, skipPlayed: Bool = false) async throws -> MediaItem? {
         guard current.kind == .episode, current.playable, !current.id.isEmpty,
               let series = current.seriesID, !series.isEmpty else { return nil }
 
@@ -47,7 +47,7 @@ enum NextEpisode {
             number = number ?? anchor.seasonNumber
             let slot = anchor.episodeNumber ?? current.episodeNumber
             return page.dropFirst(index + 1).first { candidate in
-                guard candidate.playable, candidate.id != current.id else { return false }
+                guard candidate.playable, candidate.id != current.id, !skipPlayed || !candidate.played else { return false }
                 if let slot, let next = candidate.episodeNumber { return next > slot }
                 return true
             }
@@ -80,7 +80,7 @@ enum NextEpisode {
             .sorted { ($0.seasonNumber ?? 0) < ($1.seasonNumber ?? 0) }
         for season in later where visited.insert(season.id).inserted {
             let page = try await episodes(in: season.id, number: season.seasonNumber)
-            if let next = page.first(where: { $0.playable && $0.id != current.id }) { return next }
+            if let next = page.first(where: { $0.playable && $0.id != current.id && (!skipPlayed || !$0.played) }) { return next }
         }
         return nil
     }

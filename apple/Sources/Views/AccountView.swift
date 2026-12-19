@@ -4,8 +4,9 @@ import SwiftUI
 struct AccountSheet: View {
     @Environment(Account.self) private var account
     @Environment(\.dismiss) private var dismiss
-    @AppStorage(CaptionChoice.languageKey) private var language = "en"
-    @AppStorage(CaptionChoice.autoplayKey) private var autoplay = true
+    @Environment(ViewerProfiles.self) private var viewers
+    let showProfiles: () -> Void
+    @State private var preferenceProblem: String?
     @State private var approvalCode = ""
     @State private var saving = false
     @State private var confirmation = false
@@ -19,18 +20,17 @@ struct AccountSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 27) {
-                    HStack(spacing: 14) {
-                        Image(systemName: account.isDemo ? "play.rectangle.fill" : "person.crop.circle.fill")
-                            .font(.largeTitle).foregroundStyle(Film.accent)
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(verbatim: account.session?.name ?? "Demo library").font(.title2.bold()).privacySensitive()
-                            Text(account.session?.server.absoluteString ?? "Public-domain samples · Offline")
-                                .font(.callout).foregroundStyle(.secondary).textSelection(.enabled)
-                                .fixedSize(horizontal: false, vertical: true).privacySensitive(!account.isDemo)
-                        }
-                    }
+                    profileHeader
                     Divider()
-                    if !account.isDemo {
+                    playbackSettings
+                    Divider()
+                    if primary && !account.isDemo {
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text(verbatim: account.session?.name ?? "Server").font(.headline).privacySensitive()
+                            Text(verbatim: account.session?.server.absoluteString ?? "")
+                                .font(.callout).foregroundStyle(.secondary).textSelection(.enabled)
+                                .fixedSize(horizontal: false, vertical: true).privacySensitive()
+                        }
                         if account.supportsCloud {
                             automaticSignIn.task { await account.checkCloud() }
                         }
@@ -72,23 +72,10 @@ struct AccountSheet: View {
                             if let problem { Text(problem).foregroundStyle(Film.highlight) }
                         }
                         Divider()
-                    } else {
-                        Text("Favorites and watch progress in the demo stay in memory. Exit the demo to connect your server.")
-                            .foregroundStyle(.secondary)
+                    } else if account.isDemo {
+                        Text("Demo profiles, favorites and progress reset when you leave the demo.")
+                            .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     }
-                    VStack(alignment: .leading, spacing: 13) {
-                        Text("Playback").font(.title3.bold())
-                        Picker("Subtitle language", selection: $language) {
-                            ForEach(CaptionChoice.languages, id: \.self) { code in
-                                Text(Locale.current.localizedString(forLanguageCode: code) ?? code).tag(code)
-                            }
-                        }
-                        .pickerStyle(.menu)
-                        Toggle("Autoplay next episode", isOn: $autoplay).toggleStyle(.switch)
-                        Text("Subtitles start automatically when available. These preferences apply to this device.")
-                            .font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                    }
-                    Divider()
                     Button { about = true } label: {
                         HStack {
                             Label("About SamStream", systemImage: "info.circle")
@@ -96,24 +83,26 @@ struct AccountSheet: View {
                             Image(systemName: "chevron.right").font(.caption)
                         }
                     }.buttonStyle(.plain)
-                    Button(account.isDemo ? "Exit demo" : "Sign out or change server") {
-                        if account.isDemo { signOut() } else { signingOut = true }
+                    if primary || account.isDemo {
+                        Button(account.isDemo ? "Exit demo" : "Sign out or change server") {
+                            if account.isDemo { signOut() } else { signingOut = true }
+                        }
+                        .buttonStyle(FilmButton(kind: .dark, fullWidth: true))
+                        .accessibilityIdentifier("account.signOut")
+                        .disabled(saving || account.changingCloud)
+                        .confirmationDialog("Sign out on this device?", isPresented: $signingOut, titleVisibility: .visible) {
+                            Button("Sign out", role: .destructive) { signOut() }
+                            Button("Cancel", role: .cancel) {}
+                        } message: {
+                            Text("Your other devices will stay signed in. You can enter a different server after signing out.")
+                        }
+                        if let message = account.message { Text(message).foregroundStyle(Film.highlight) }
                     }
-                    .buttonStyle(FilmButton(kind: .dark, fullWidth: true))
-                    .accessibilityIdentifier("account.signOut")
-                    .disabled(saving || account.changingCloud)
-                    .confirmationDialog("Sign out on this device?", isPresented: $signingOut, titleVisibility: .visible) {
-                        Button("Sign out", role: .destructive) { signOut() }
-                        Button("Cancel", role: .cancel) {}
-                    } message: {
-                        Text("Your other devices will stay signed in. You can enter a different server after signing out.")
-                    }
-                    if let message = account.message { Text(message).foregroundStyle(Film.highlight) }
                 }
                 .frame(maxWidth: 510, alignment: .leading).padding(24).frame(maxWidth: .infinity)
             }
             .background(Film.ink)
-            .navigationTitle("Account & Server")
+            .navigationTitle(primary ? "Profiles & Account" : "Profile & Playback")
             .inlineTitle()
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
@@ -124,6 +113,70 @@ struct AccountSheet: View {
         #if os(macOS)
         .frame(width: 510, height: account.isDemo ? 567 : 665)
         #endif
+    }
+
+    private var primary: Bool { viewers.active?.isPrimary == true }
+
+    private var profileHeader: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            if let viewer = viewers.active {
+                HStack(spacing: 15) {
+                    ProfileAvatar(avatar: viewer.avatar, size: 56).accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(verbatim: viewer.name).font(.title2.bold()).privacySensitive()
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text(account.isDemo ? "Demo library" : (primary ? "Server profile" : "On this device"))
+                            .font(.subheadline).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            Button {
+                showProfiles()
+                dismiss()
+            } label: {
+                Label("Switch profiles", systemImage: "person.2.fill")
+            }
+            .buttonStyle(FilmButton(kind: .dark, fullWidth: true))
+            .accessibilityIdentifier("profiles.open")
+            .disabled(saving || account.changingCloud)
+            Text(primary
+                 ? "Add a profile for someone else to keep their favorites, progress and versions separate on this device."
+                 : "Your favorites, progress and versions stay on this device. Anyone using this app can switch profiles.")
+                .font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func setting<T>(_ path: WritableKeyPath<ViewerPlayback, T>) -> Binding<T> {
+        Binding {
+            (viewers.active?.playback ?? ViewerPlayback())[keyPath: path]
+        } set: { newValue in
+            guard var settings = viewers.active?.playback else { return }
+            settings[keyPath: path] = newValue
+            do {
+                try viewers.updatePlayback(settings)
+                preferenceProblem = nil
+            } catch { preferenceProblem = displayMessage(error) }
+        }
+    }
+
+    private func languagePicker(_ label: String, _ key: WritableKeyPath<ViewerPlayback, String>) -> some View {
+        Picker(label, selection: setting(key)) {
+            ForEach(CaptionChoice.languages, id: \.self) { code in
+                Text(Locale.current.localizedString(forLanguageCode: code) ?? code).tag(code)
+            }
+        }.pickerStyle(.menu)
+    }
+
+    private var playbackSettings: some View {
+        VStack(alignment: .leading, spacing: 13) {
+            Text("Playback").font(.title3.bold())
+            languagePicker("Audio language", \.audioLanguage)
+            languagePicker("Subtitle language", \.captionLanguage)
+            Toggle("Autoplay next episode", isOn: setting(\.autoplay)).toggleStyle(.switch)
+            Text("SamStream looks for both languages on every play. You can switch tracks during a video without changing these preferences.")
+                .font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            if let preferenceProblem { Text(preferenceProblem).foregroundStyle(Film.highlight) }
+        }
     }
 
     private var automaticSignIn: some View {
@@ -236,7 +289,7 @@ struct AboutSheet: View {
                     Link("Original AIOStreams project", destination: URL(string: "https://github.com/Viren070/AIOStreams")!)
                     Divider()
                     Text("Privacy").font(.title3.bold())
-                    Text("SamStream keeps each device’s session in Keychain. If you turn on automatic sign-in, iCloud Keychain also stores a sign-in for other devices on your Apple Account. Your server receives searches, favorites and playback activity to sync your library. Artwork, previews and media may come from hosts it selects. SamStream includes no advertising or analytics.")
+                    Text("SamStream keeps each device’s session in Keychain. If you turn on automatic sign-in, iCloud Keychain also stores a sign-in for other devices on your Apple Account. All profiles use the same server for searches, artwork and media requests. The main profile syncs favorites and progress with the server. Extra profiles store that activity locally. Profile names and version preferences stay on this device. Switching profiles does not require a password. SamStream includes no advertising or analytics.")
                     DisclosureGroup("Sample media & credits") {
                         document("NOTICE", "md")
                     }

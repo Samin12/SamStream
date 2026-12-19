@@ -88,7 +88,7 @@ private final class Fixture: @unchecked Sendable {
     }
 }
 
-private final class FixtureProtocol: URLProtocol, @unchecked Sendable {
+private final class FixtureProtocol: URLProtocol {
     private static let lock = NSLock()
     private nonisolated(unsafe) static var routes = [String: Fixture]()
 
@@ -818,5 +818,22 @@ final class NetworkTests: XCTestCase {
         XCTAssertFalse(anonymous.httpShouldHandleCookies)
         redirect.url = URL(string: "http://cdn.invalid/poster")!
         XCTAssertNil(follow(true))
+    }
+}
+
+extension NetworkTests {
+    func testAdditionalViewerIgnoresEvenUnsolicitedServerActivityAndInferredRuntime() async throws {
+        let fixture = stub("""
+        {"Items":[{"Id":"movie","Type":"Movie","Name":"A film","UserData":{
+            "PlaybackPositionTicks":80000000,"PlayedPercentage":50,"Played":true,"IsFavorite":true}}]}
+        """)
+        let local = JellyfinClient(server: fixture.server, deviceID: fixture.session.deviceID, session: fixture.session,
+                                   urlSession: fixture.transport, includeServerActivity: false)
+        let result = try await local.item(id: "movie")
+        XCTAssertEqual(fixture.calls.first?.query["EnableUserData"], "false")
+        XCTAssertEqual(result.duration, 0)
+        XCTAssertEqual(result.position, 0)
+        XCTAssertFalse(result.played)
+        XCTAssertFalse(result.favorite)
     }
 }
