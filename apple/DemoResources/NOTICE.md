@@ -2,7 +2,9 @@
 
 The demo contains seven short edits of public-domain visualizations from NASA’s Scientific Visualization Studio. See [NASA’s SVS usage guidance](https://science.nasa.gov/svs/svs-faq/) and [NASA’s media guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/). NASA does not sponsor or endorse SamStream.
 
-Each entry has a 720p and a 360p encode. The three episodic collections regroup the shorts. The app uses its own score, descriptive English WebVTT captions, artwork and editorial titles. None of the original audio or third-party music is included.
+Each short has 720p and 360p MP4 versions with descriptive English WebVTT captions. The three episodic collections regroup the shorts. The app uses its own score, captions, artwork and editorial titles. None of the original audio or third-party music is included.
+
+Two shorts also offer an optional 720p Matroska (MKV) version. Earthbound has H.264 video, stereo AAC audio and two embedded English subtitle tracks in SRT and ASS formats. Earthrise has HEVC Main 10 video, stereo AC-3 audio and one embedded English ASS track. These versions use the same visuals, score and caption text as their MP4 counterparts. All their subtitles are embedded.
 
 | Sample | Source and credit | Edit |
 | --- | --- | --- |
