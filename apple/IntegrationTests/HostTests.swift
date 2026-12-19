@@ -33,15 +33,48 @@ final class HostTests: XCTestCase {
         }
     }
 
+    #if targetEnvironment(simulator)
+    /// Use a unique, temporary test-only slot. Real devices never publish a
+    /// fixture to the viewer's iCloud Keychain.
+    func testSynchronizableSignInIsSeparateAndReopensInSimulator() async throws {
+        let slot = "fixture-" + UUID().uuidString
+        let vault = CloudSignInVault(slot: slot)
+        let local = SessionVault(account: slot)
+        let server = try ServerAddress.parse("https://example.invalid/jellyfin")
+        let item = ServerSession(server: server, deviceID: UUID().uuidString, userID: "test-person",
+                                 name: "Should stay local", token: UUID().uuidString)
+        do {
+            let empty = try await vault.load()
+            XCTAssertNil(empty)
+            try await vault.add(item)
+            let saved = try await CloudSignInVault(slot: slot).load()
+            XCTAssertTrue(saved?.sameLogin(as: item) == true)
+            XCTAssertEqual(saved?.name, "")
+            let onDevice = try await local.load()
+            XCTAssertNil(onDevice)
+            do {
+                try await vault.add(item)
+                XCTFail("An existing saved sign-in should never be overwritten.")
+            } catch SessionStorageError.save {}
+            try await vault.remove(item)
+            let removed = try await vault.load()
+            XCTAssertNil(removed)
+        } catch {
+            try? await vault.remove(item)
+            throw error
+        }
+    }
+    #endif
+
     @MainActor func testNativePlaybackAndResume() async throws {
         let service = DemoService()
         let movie = try await service.item(id: "moon")
-        let controller = PlaybackController(request: PlaybackRequest(item: movie), service: service)
+        let controller = PlaybackController(request: PlaybackRequest(item: movie), service: service, initiallyMuted: true)
+        defer { controller.disappeared() }
         controller.open()
         try await waitFor { controller.player != nil }
         XCTAssertEqual(controller.selected?.id, "hd")
         let player = try XCTUnwrap(controller.player)
-        player.isMuted = true
         let view = VideoPlayer(player: player) { Text("Sample caption") }
         #if os(iOS)
         let host = UIHostingController(rootView: view)
@@ -96,11 +129,12 @@ final class HostTests: XCTestCase {
         XCTAssertNotNil(Bundle.main.url(forResource: "NOTICE", withExtension: "md"))
     }
 
-    @MainActor private func waitFor(_ condition: () -> Bool) async throws {
+    @MainActor private func waitFor(file: StaticString = #filePath, line: UInt = #line,
+                                    _ condition: () -> Bool) async throws {
         let deadline = ContinuousClock.now + .seconds(12)
         while !condition() {
             if ContinuousClock.now >= deadline {
-                XCTFail("Timed out waiting for playback state")
+                XCTFail("Timed out waiting for playback state", file: file, line: line)
                 throw CancellationError()
             }
             try await Task.sleep(for: .milliseconds(70))

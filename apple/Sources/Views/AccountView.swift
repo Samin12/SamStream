@@ -13,6 +13,7 @@ struct AccountSheet: View {
     @State private var approved = false
     @State private var problem: String?
     @State private var about = false
+    @State private var confirmingCloud = false
 
     var body: some View {
         NavigationStack {
@@ -25,10 +26,14 @@ struct AccountSheet: View {
                             Text(verbatim: account.session?.name ?? "Demo library").font(.title2.bold()).privacySensitive()
                             Text(account.session?.server.absoluteString ?? "Public-domain samples · Offline")
                                 .font(.callout).foregroundStyle(.secondary).textSelection(.enabled)
+                                .fixedSize(horizontal: false, vertical: true).privacySensitive(!account.isDemo)
                         }
                     }
                     Divider()
                     if !account.isDemo {
+                        if account.supportsCloud {
+                            automaticSignIn.task { await account.checkCloud() }
+                        }
                         VStack(alignment: .leading, spacing: 13) {
                             Text("Quick Connect").font(.title3.bold())
                             Text("Sign in another device using the six-digit code on its screen. Only approve a device you recognize.")
@@ -44,6 +49,7 @@ struct AccountSheet: View {
                                     if !new.isEmpty { approved = false; problem = nil }
                                 }
                                 .privacySensitive()
+                                .environment(\.layoutDirection, .leftToRight)
                                 .accessibilityLabel("Device code")
                                 .accessibilityIdentifier("account.code")
                                 #if os(iOS)
@@ -51,9 +57,10 @@ struct AccountSheet: View {
                                 #endif
                             Button { confirmation = true } label: {
                                 Label(saving ? "Approving…" : "Approve device", systemImage: "checkmark.shield")
+                                    .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                             }
                             .buttonStyle(FilmButton(kind: .primary, fullWidth: true))
-                            .disabled(approvalCode.count != 6 || saving)
+                            .disabled(approvalCode.count != 6 || saving || account.changingCloud)
                             .confirmationDialog("Sign in the device showing \(approvalCode)?",
                                                 isPresented: $confirmation, titleVisibility: .visible) {
                                 Button("Approve device") { authorize() }
@@ -94,7 +101,7 @@ struct AccountSheet: View {
                     }
                     .buttonStyle(FilmButton(kind: .dark, fullWidth: true))
                     .accessibilityIdentifier("account.signOut")
-                    .disabled(saving)
+                    .disabled(saving || account.changingCloud)
                     .confirmationDialog("Sign out on this device?", isPresented: $signingOut, titleVisibility: .visible) {
                         Button("Sign out", role: .destructive) { signOut() }
                         Button("Cancel", role: .cancel) {}
@@ -117,6 +124,82 @@ struct AccountSheet: View {
         #if os(macOS)
         .frame(width: 510, height: account.isDemo ? 567 : 665)
         #endif
+    }
+
+    private var automaticSignIn: some View {
+        let enabled = account.cloudStatus == .on
+        let canChange = account.cloudStatus == .off || enabled
+        let busy = account.changingCloud || account.cloudStatus == .checking
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 12) {
+                Label("Automatic sign-in", systemImage: "icloud")
+                    .font(.headline).foregroundStyle(Film.highlight)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityHidden(canChange && !busy)
+                Spacer(minLength: 0)
+                if busy {
+                    ProgressView().controlSize(.small).tint(Film.highlight)
+                        .accessibilityLabel(account.changingCloud ? "Saving sign-in settings" : "Checking iCloud Keychain")
+                } else if canChange {
+                    Toggle("Automatic sign-in", isOn: Binding(
+                        get: { enabled },
+                        set: { value in if value != enabled { confirmingCloud = true } }
+                    ))
+                    .toggleStyle(.switch).labelsHidden().tint(Film.brand)
+                    .accessibilityLabel("Automatic sign-in")
+                    .accessibilityIdentifier("account.autoSignIn")
+                    .disabled(saving)
+                    .confirmationDialog(enabled ? "Turn off automatic sign-in?" : "Turn on automatic sign-in?",
+                                        isPresented: $confirmingCloud, titleVisibility: .visible) {
+                        if enabled {
+                            Button("Turn off", role: .destructive) {
+                                Task { await account.setCloudEnabled(false) }
+                            }
+                        } else {
+                            Button("Turn on") { Task { await account.setCloudEnabled(true) } }
+                        }
+                        Button("Cancel", role: .cancel) {}
+                    } message: {
+                        if enabled {
+                            Text("Remove the saved SamStream sign-in from iCloud Keychain. Devices already signed in will stay connected.")
+                        } else {
+                            Text("Save a SamStream sign-in in iCloud Keychain. Other devices on your Apple Account with Passwords & Keychain enabled can sign in to this server automatically.")
+                        }
+                    }
+                }
+            }
+            Group {
+                switch account.cloudStatus {
+                case .checking:
+                    Text("Checking iCloud Keychain…")
+                case .off:
+                    Text("Connect your other devices without a code. Use the same Apple Account with iCloud Passwords & Keychain enabled.")
+                case .on:
+                    Text("New devices sign in automatically when they use your Apple Account with iCloud Passwords & Keychain enabled.")
+                case .otherAccount:
+                    Text("The saved iCloud sign-in doesn’t match this profile. Use Quick Connect to add a device.")
+                case .unavailable:
+                    Text("iCloud Keychain is unavailable. Check your iCloud settings or use Quick Connect below.")
+                }
+            }
+            .font(.callout).foregroundStyle(Film.foreground).lineSpacing(2)
+            .fixedSize(horizontal: false, vertical: true)
+            if let feedback = account.cloudMessage {
+                Text(feedback).font(.callout).foregroundStyle(Film.highlight)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if account.cloudStatus == .unavailable {
+                Button("Check again", systemImage: "arrow.clockwise") {
+                    Task { await account.checkCloud() }
+                }
+                .buttonStyle(.plain).foregroundStyle(Film.highlight).font(.callout.weight(.semibold))
+                .disabled(busy || saving)
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Film.accent.opacity(0.08), in: .rect(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Film.accent.opacity(0.18)))
     }
 
     private func signOut() {
@@ -153,7 +236,7 @@ struct AboutSheet: View {
                     Link("Original AIOStreams project", destination: URL(string: "https://github.com/Viren070/AIOStreams")!)
                     Divider()
                     Text("Privacy").font(.title3.bold())
-                    Text("This app keeps the signed-in session in Keychain. Your chosen server receives searches, favorites, and playback activity to sync your library. Artwork, previews, and media may come from hosts it selects. SamStream includes no advertising or analytics.")
+                    Text("SamStream keeps each device’s session in Keychain. If you turn on automatic sign-in, iCloud Keychain also stores a sign-in for other devices on your Apple Account. Your server receives searches, favorites and playback activity to sync your library. Artwork, previews and media may come from hosts it selects. SamStream includes no advertising or analytics.")
                     DisclosureGroup("Sample media & credits") {
                         document("NOTICE", "md")
                     }

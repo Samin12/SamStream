@@ -113,6 +113,25 @@ final class PlayerSessionTests: XCTestCase {
         try await close(preview)
     }
 
+    func testTransientSystemTranscriptionCannotDiscardWorkingCaptions() async throws {
+        let service = RecordedPlayback()
+        let title = try await service.item(id: "moon")
+        let model = PlaybackController(request: PlaybackRequest(item: title), service: service, initiallyMuted: true)
+        defer { model.disappeared() }
+        model.open()
+        try await waitFor("first sidecar cue") { model.playing && model.caption != nil }
+        model.nativeCaptionSelectionChanged(index: 0, generated: true)
+        model.nativeCaptionSelectionChanged(index: nil, generated: false)
+        XCTAssertEqual(model.selectedTrack, "moon")
+        XCTAssertNotNil(model.caption)
+        model.nativeCaptionSelectionChanged(index: 1, generated: false)
+        XCTAssertEqual(model.selectedTrack, "av:1")
+        XCTAssertNil(model.caption)
+        model.nativeCaptionSelectionChanged(index: nil, generated: false)
+        XCTAssertNil(model.selectedTrack)
+        try await close(model)
+    }
+
     func testMissingCaptionsNeverBlockVideoOrPretendTheyAreEnabled() async throws {
         let service = RecordedPlayback(missingTracks: true)
         let model = PlaybackController(request: PlaybackRequest(item: try await service.item(id: "disk")),

@@ -9,7 +9,7 @@ protocol SessionStoring: Sendable {
 }
 
 /// One device-local Keychain entry. The server, opaque profile ID and token
-/// change atomically. No credentials are placed in defaults or iCloud.
+/// change atomically. This active session never syncs to another device.
 actor SessionVault: SessionStoring {
     private let account: String
 

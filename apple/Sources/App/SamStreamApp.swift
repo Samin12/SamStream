@@ -3,7 +3,7 @@ import SwiftUI
 
 @main
 struct SamStreamApp: App {
-    @State private var account = Account()
+    @State private var account = Account(cloud: CloudSignInVault.supported ? CloudSignInVault() : nil)
     var body: some Scene {
         #if os(macOS)
         Window("SamStream", id: "library") {
@@ -49,6 +49,7 @@ extension Notification.Name {
 
 struct RootView: View {
     @Environment(Account.self) private var account
+    @Environment(\.scenePhase) private var scenePhase
     var body: some View {
         ZStack {
             Film.ink.ignoresSafeArea()
@@ -68,5 +69,8 @@ struct RootView: View {
         .tint(Film.accent)
         .foregroundStyle(.white)
         .task { account.start() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { account.resumeIfNeeded() }
+        }
     }
 }

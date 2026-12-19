@@ -369,22 +369,32 @@ final class PlaybackController {
                         // after reporting playback has already started.
                         if self.openingPosition == nil { self.report(.progress, reason: .seek) }
                     case AVPlayerItem.mediaSelectionDidChangeNotification:
-                        // A native subtitle selection supersedes any sidecar.
-                        if !self.loadingTrack, let group = self.embedded,
-                           let native = item.currentMediaSelection.selectedMediaOption(in: group),
-                           let index = group.options.firstIndex(of: native) {
-                            self.clearSidecar()
-                            self.selectedTrack = "av:\(index)"
-                            self.captionsUnavailable = false
-                        } else if self.selectedTrack?.hasPrefix("av:") == true,
-                                  !self.loadingTrack, let group = self.embedded,
-                                  item.currentMediaSelection.selectedMediaOption(in: group) == nil {
-                            self.selectedTrack = nil
-                        }
+                        guard let group = self.embedded else { return }
+                        let native = item.currentMediaSelection.selectedMediaOption(in: group)
+                        self.nativeCaptionSelectionChanged(index: native.flatMap { group.options.firstIndex(of: $0) },
+                                                           generated: native?.hasMediaCharacteristic(Self.generated) == true)
                     default: break
                     }
                 }
             }
+        }
+    }
+
+    private static let generated = AVMediaCharacteristic(rawValue: "public.machine-generated")
+
+    func nativeCaptionSelectionChanged(index: Int?, generated: Bool) {
+        guard !loadingTrack else { return }
+        // AVKit can report its automatic transcription while a request to
+        // deselect it is still in flight. The following nil notification
+        // must not leave the viewer without the working sidecar. Picking
+        // Transcribed explicitly in our caption menu clears the timeline.
+        if generated && timeline != nil { return }
+        if let index {
+            clearSidecar()
+            selectedTrack = "av:\(index)"
+            captionsUnavailable = false
+        } else if selectedTrack?.hasPrefix("av:") == true {
+            selectedTrack = nil
         }
     }
 
@@ -545,7 +555,7 @@ final class PlaybackController {
             self.embedded = group
             var native: [CaptionChoice] = (group?.options ?? []).enumerated().compactMap { index, option in
                 guard option.isPlayable else { return nil }
-                let generated = option.hasMediaCharacteristic(AVMediaCharacteristic(rawValue: "public.machine-generated"))
+                let generated = option.hasMediaCharacteristic(Self.generated)
                 return CaptionChoice(index: index, title: option.displayName,
                                      language: option.extendedLanguageTag ?? option.locale?.identifier,
                                      forced: option.hasMediaCharacteristic(.containsOnlyForcedSubtitles),

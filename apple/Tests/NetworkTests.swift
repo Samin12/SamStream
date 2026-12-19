@@ -141,6 +141,79 @@ final class NetworkTests: XCTestCase {
         }
     }
 
+    @MainActor func testAutomaticSignInUsesTwoSeparateClientsAndRenewsOnlyTheLocalSession() async throws {
+        let fixture = stub(
+            .init(401), #"{"Id":"profile","Name":"Test"}"#, "true",
+            #"{"Code":"001234","Secret":"fixture+?&=","Authenticated":false}"#, "true",
+            #"{"Authenticated":true,"Code":"001234","Secret":"fixture+?&="}"#,
+            #"{"User":{"Id":"profile"},"AccessToken":"fresh-session","SessionInfo":{"UserId":"profile"}}"#,
+            #"{"Id":"profile","Name":"Verified"}"#
+        )
+        let expired = ServerSession(server: fixture.server, deviceID: "expired-device", userID: "profile",
+                                    name: "Test", token: "expired-session")
+        let local = LocalSessions(expired), shared = SyncedSessions(fixture.session)
+        let account = Account(vault: local, cloud: shared, interval: .milliseconds(1)) {
+            JellyfinClient(server: $0, deviceID: $1, session: $2, urlSession: fixture.transport)
+        }
+        account.start()
+        let deadline = ContinuousClock.now + .seconds(3)
+        while account.phase != .ready && account.phase != .welcome && ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(2))
+        }
+        let fresh = try XCTUnwrap(account.session)
+        let stored = await local.value, untouched = await shared.value, suppressed = await shared.isSuppressed()
+        XCTAssertFalse(suppressed)
+        XCTAssertEqual(stored, fresh)
+        XCTAssertEqual(untouched, fixture.session)
+        XCTAssertEqual(fresh.name, "Verified")
+        XCTAssertEqual(fresh.token, "fresh-session")
+        XCTAssertNotNil(UUID(uuidString: fresh.deviceID))
+        let calls = fixture.calls
+        XCTAssertEqual(calls.map(\.method), ["GET", "GET", "GET", "POST", "POST", "GET", "POST", "GET"])
+        XCTAssertEqual(calls.map(\.path), [
+            "Users/Me", "Users/Me", "QuickConnect/Enabled", "QuickConnect/Initiate", "QuickConnect/Authorize",
+            "QuickConnect/Connect", "Users/AuthenticateWithQuickConnect", "Users/Me"
+        ].map { "/path/jellyfin/" + $0 })
+        guard calls.count == 8 else { return }
+        XCTAssertTrue(calls[0].auth.contains("Token=\"expired-session\""))
+        for index in [1, 4] {
+            XCTAssertTrue(calls[index].auth.contains("Token=\"fixture%2Bonly%25%3D\""))
+            XCTAssertTrue(calls[index].auth.contains("DeviceId=\"test-device\""))
+        }
+        for index in [2, 3, 5, 6] {
+            XCTAssertFalse(calls[index].auth.contains("Token="))
+            XCTAssertTrue(calls[index].auth.contains("DeviceId=\"\(fresh.deviceID)\""))
+        }
+        XCTAssertEqual(calls[4].query, ["code": "001234"])
+        XCTAssertEqual(calls[5].query, ["secret": "fixture+?&="])
+        XCTAssertEqual(calls[6].json["Secret"] as? String, "fixture+?&=")
+        XCTAssertTrue(calls[7].auth.contains("Token=\"fresh-session\""))
+        XCTAssertTrue(calls[7].auth.contains("DeviceId=\"\(fresh.deviceID)\""))
+    }
+
+    @MainActor func testExpiredLocalLoginDoesNotSwitchProfilesEvenOnTheNextLaunch() async throws {
+        let fixture = stub(.init(401))
+        let expired = ServerSession(server: fixture.server, deviceID: "old-device", userID: "other-profile",
+                                    name: "Previous", token: "old-session")
+        let local = LocalSessions(expired), shared = SyncedSessions(fixture.session)
+        for _ in 0..<2 {
+            let account = Account(vault: local, cloud: shared, interval: .milliseconds(1)) {
+                JellyfinClient(server: $0, deviceID: $1, session: $2, urlSession: fixture.transport)
+            }
+            account.start()
+            let deadline = ContinuousClock.now + .seconds(3)
+            while account.phase == .restoring && ContinuousClock.now < deadline {
+                try await Task.sleep(for: .milliseconds(2))
+            }
+            XCTAssertEqual(account.phase, .welcome)
+            XCTAssertNil(account.session)
+        }
+        let stored = await local.value, untouched = await shared.value
+        XCTAssertNil(stored)
+        XCTAssertEqual(untouched, fixture.session)
+        XCTAssertEqual(fixture.calls.count, 1)
+    }
+
     func testQuickConnectPreservesLeadingZerosAndExchangesOnceAfterApproval() async throws {
         let fixture = stub(
             "true", #"{"Code":"001234","Secret":"sample+?&="}"#,
@@ -165,6 +238,28 @@ final class NetworkTests: XCTestCase {
         XCTAssertTrue(calls[2].request.url!.absoluteString.contains("%2B"))
         XCTAssertEqual(calls[4].json["Secret"] as? String, challenge.secret)
         XCTAssertTrue(calls.allSatisfy { $0.auth.contains("MediaBrowser ") && !$0.auth.contains("Token=") })
+    }
+
+    func testQuickConnectChecksDeviceAndChallengeBeforeExchanging() async throws {
+        let fixture = stub(
+            "true", #"{"Code":"004411","Secret":"fixture","DeviceId":"another"}"#,
+            "true", #"{"Code":"004411","Secret":"fixture","Authenticated":true}"#,
+            #"{"Authenticated":true,"DeviceId":"another"}"#,
+            #"{"Authenticated":true,"Code":"111111"}"#,
+            #"{"Authenticated":true,"Secret":"unrelated"}"#,
+            #"{"Authenticated":true,"Code":"004411","DeviceId":"test-device","Secret":"fixture"}"#,
+            #"{"User":{"Id":"profile"},"AccessToken":"test","SessionInfo":{"DeviceId":"different"}}"#,
+            #"{"Authenticated":true}"#,
+            #"{"User":{"Id":"profile"},"AccessToken":"test","SessionInfo":{"UserId":"a-different-user"}}"#
+        )
+        for _ in 0..<2 {
+            await expect(.malformed) { try await fixture.anonymous.initiate() }
+        }
+        let challenge = ConnectChallenge(code: "004411", secret: "fixture")
+        for _ in 0..<5 {
+            await expect(.malformed) { try await fixture.anonymous.poll(challenge) }
+        }
+        XCTAssertEqual(fixture.calls.filter { $0.path.hasSuffix("/AuthenticateWithQuickConnect") }.count, 2)
     }
 
     func testQuickConnectRejectsDisabledExpiredAndInvalidCodes() async throws {

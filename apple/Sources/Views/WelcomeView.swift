@@ -6,6 +6,7 @@ struct WelcomeView: View {
     @FocusState private var editing: Bool
     @State private var about = false
     @State private var changingServer = false
+    @ScaledMetric(relativeTo: .title) private var digitSize: CGFloat = 31
 
     var body: some View {
         GeometryReader { geo in
@@ -22,13 +23,15 @@ struct WelcomeView: View {
                             case .requesting, .saving:
                                 Text(account.phase == .requesting ? "Getting your code…" : "Signing you in…")
                                     .font(.title2.bold())
+                                    .fixedSize(horizontal: false, vertical: true)
                                 ProgressView().controlSize(.large).tint(.white)
                                 if account.phase == .requesting { cancel }
                             case .waiting(let code):
                                 codeDisplay(code)
                             case .reconnect(let message):
-                                Text("Reconnect to your library").font(.largeTitle.bold())
-                                Text(message).foregroundStyle(.secondary)
+                                Text("Reconnect to your library").font(.title2.bold())
+                                    .fixedSize(horizontal: false, vertical: true)
+                                Text(message).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                                 Button("Try again") { account.restore() }
                                     .buttonStyle(FilmButton(kind: .bright, fullWidth: true, height: 46))
                                 Button("Sign out of this device") { Task { await account.signOut() } }
@@ -57,6 +60,9 @@ struct WelcomeView: View {
                 .scrollDismissesKeyboard(.interactively)
             }
         }
+        .onChange(of: editing) { _, active in
+            if active { account.beginServerEdit() }
+        }
         .sheet(isPresented: $about) { AboutSheet() }
     }
 
@@ -65,7 +71,9 @@ struct WelcomeView: View {
         return VStack(alignment: .leading, spacing: 22) {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Sign in").font(.title2.bold()).tracking(-0.55)
-                Text("Approve a code from a device that’s already signed in to your server.")
+                Text(account.supportsCloud
+                     ? "Use your saved iCloud sign-in or approve a code on a device already connected to your server."
+                     : "Approve a code on a device already connected to your server.")
                     .font(.callout).lineSpacing(2).foregroundStyle(Film.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -136,13 +144,27 @@ struct WelcomeView: View {
                     account.connect()
                 } label: {
                     Label("Quick Connect", systemImage: "rectangle.connected.to.line.below")
+                        .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                 }
                 .accessibilityIdentifier("auth.connect")
                 .buttonStyle(FilmButton(kind: .bright, fullWidth: true, height: 46))
                 .disabled(account.serverText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 .keyboardShortcut(.defaultAction)
+                if account.supportsCloud {
+                    Button {
+                        editing = false
+                        account.useCloud()
+                    } label: {
+                        Label("Use iCloud sign-in", systemImage: "icloud")
+                            .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                    }
+                    .accessibilityIdentifier("auth.iCloud")
+                    .accessibilityHint("Connect to the server saved in your iCloud Keychain.")
+                    .buttonStyle(FilmButton(kind: .glass, fullWidth: true, height: 46))
+                }
                 Button { editing = false; account.useDemo() } label: {
                     Label("Explore the demo", systemImage: "play.circle")
+                        .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                 }
                 .accessibilityIdentifier("auth.demo")
                 .buttonStyle(FilmButton(kind: .dark, fullWidth: true, height: 44))
@@ -153,25 +175,57 @@ struct WelcomeView: View {
     }
 
     @ViewBuilder private func codeDisplay(_ code: String) -> some View {
-        Text("Enter this code on a signed-in device").font(.largeTitle.bold()).tracking(-1.2)
-        Text("On the same server, open Settings → Account → Quick Connect. Approve this code there and keep this screen open.")
-            .font(.body).foregroundStyle(Film.secondary).lineSpacing(3)
-        HStack(spacing: 6) {
-            ForEach(Array(code.enumerated()), id: \.offset) { index, digit in
-                if index == 3 { Spacer().frame(width: 4) }
-                Text(String(digit)).font(.system(size: 31, weight: .semibold, design: .rounded)).monospacedDigit()
-                    .frame(maxWidth: .infinity, minHeight: 62)
-                    .background(.white.opacity(0.1), in: .rect(cornerRadius: 12))
-            }
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Quick Connect").font(.title2.bold()).tracking(-0.55)
+                .accessibilityAddTraits(.isHeader)
+            Text("Keep this screen open. Approve the code on a device signed in to the same server.")
+                .font(.callout).foregroundStyle(Film.secondary).lineSpacing(2)
         }
+        .fixedSize(horizontal: false, vertical: true)
+        HStack(spacing: 12) {
+            digitGroup(code.prefix(3))
+            digitGroup(code.suffix(3))
+        }
+        .environment(\.layoutDirection, .leftToRight)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(code.map(String.init).joined(separator: " "))
+        .accessibilityIdentifier("auth.code")
         .privacySensitive()
+        VStack(alignment: .leading, spacing: 14) {
+            directions("SamStream", icon: "person.crop.circle", path: "You → Quick Connect")
+            directions("AIOStreams on the web", icon: "globe", path: "Settings → Account → Quick Connect")
+        }
         HStack(spacing: 12) {
             ProgressView().controlSize(.small).tint(.white)
             Text(account.message ?? "Waiting for approval…").font(.callout).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
         cancel
+    }
+
+    private func digitGroup(_ digits: Substring) -> some View {
+        HStack(spacing: 5) {
+            ForEach(Array(digits.enumerated()), id: \.offset) { _, digit in
+                Text(String(digit))
+                    .font(.system(size: min(45, max(27, digitSize)), weight: .semibold, design: .rounded))
+                    .monospacedDigit().lineLimit(1).minimumScaleFactor(0.5)
+                    .frame(minWidth: 0, maxWidth: .infinity, minHeight: min(80, max(55, digitSize * 2)))
+                    .background(.white.opacity(0.1), in: .rect(cornerRadius: 12))
+            }
+        }
+        .frame(minWidth: 0, maxWidth: .infinity)
+    }
+
+    private func directions(_ title: LocalizedStringKey, icon: String, path: LocalizedStringKey) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Image(systemName: icon).foregroundStyle(Film.accent).frame(width: 20).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).font(.subheadline.weight(.semibold))
+                Text(path).font(.callout).foregroundStyle(Film.secondary)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
     }
 
     private var cancel: some View {

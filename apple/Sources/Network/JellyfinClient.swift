@@ -163,11 +163,36 @@ final class RedirectPolicy: NSObject, URLSessionTaskDelegate {
 }
 
 extension JellyfinClient {
-    private struct Challenge: Decodable { let Code: String; let Secret: String }
-    private struct PollStatus: Decodable { let Authenticated: Bool }
+    private struct Challenge: Decodable {
+        let Code: String
+        let Secret: String
+        let DeviceId: String?
+        let Authenticated: Bool?
+    }
+    private struct PollStatus: Decodable {
+        let Authenticated: Bool
+        let DeviceId: String?
+        let Code: String?
+        let Secret: String?
+    }
     private struct Approval: Encodable { let Secret: String }
     private struct User: Decodable { let Id: String; let Name: String? }
-    private struct Authentication: Decodable { let User: JellyfinClient.User; let AccessToken: String }
+    private struct SessionInfo: Decodable {
+        let DeviceId: String?
+        let UserId: String?
+    }
+    private struct Authentication: Decodable {
+        let User: JellyfinClient.User
+        let AccessToken: String
+        let SessionInfo: JellyfinClient.SessionInfo?
+    }
+
+    /// Earlier Jellyfin versions may omit these echoes. A mismatch must
+    /// stop the exchange, even if the authorization flag is true.
+    private func matchesDevice(_ echoed: String?) -> Bool {
+        guard let echoed else { return true }
+        return echoed.caseInsensitiveCompare(deviceID) == .orderedSame
+    }
 
     private static func validCode(_ code: String) -> Bool {
         code.utf8.count == 6 && code.utf8.allSatisfy { (48...57).contains($0) }
@@ -179,7 +204,8 @@ extension JellyfinClient {
             guard try decode(Bool.self, enabled) else { throw ServiceError.disabled }
             let data = try await send(["QuickConnect", "Initiate"], method: "POST", authenticated: false)
             let entry = try decode(Challenge.self, data)
-            guard Self.validCode(entry.Code), !entry.Secret.isEmpty else { throw ServiceError.malformed }
+            guard Self.validCode(entry.Code), !entry.Secret.isEmpty, entry.Authenticated != true,
+                  matchesDevice(entry.DeviceId) else { throw ServiceError.malformed }
             return ConnectChallenge(code: entry.Code, secret: entry.Secret)
         } catch ServiceError.http(404) { throw ServiceError.disabled }
     }
@@ -189,13 +215,19 @@ extension JellyfinClient {
             let data = try await send(
                 ["QuickConnect", "Connect"], query: ["secret": challenge.secret], authenticated: false
             )
-            guard try decode(PollStatus.self, data).Authenticated else { return nil }
+            let status = try decode(PollStatus.self, data)
+            guard matchesDevice(status.DeviceId), status.Code == nil || status.Code == challenge.code,
+                  status.Secret == nil || status.Secret == challenge.secret else { throw ServiceError.malformed }
+            guard status.Authenticated else { return nil }
             let result = try await send(
                 ["Users", "AuthenticateWithQuickConnect"], method: "POST",
                 body: try JSONEncoder().encode(Approval(Secret: challenge.secret)), authenticated: false
             )
             let auth = try decode(Authentication.self, result)
-            guard !auth.AccessToken.isEmpty, !auth.User.Id.isEmpty else { throw ServiceError.malformed }
+            guard !auth.AccessToken.isEmpty, !auth.User.Id.isEmpty, matchesDevice(auth.SessionInfo?.DeviceId),
+                  auth.SessionInfo?.UserId == nil || auth.SessionInfo?.UserId == auth.User.Id else {
+                throw ServiceError.malformed
+            }
             return ServerSession(
                 server: server, deviceID: deviceID, userID: auth.User.Id,
                 name: auth.User.Name ?? "Profile", token: auth.AccessToken

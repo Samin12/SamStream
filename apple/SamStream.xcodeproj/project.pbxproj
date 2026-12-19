@@ -62,6 +62,7 @@
 		565F230788E96B4B82E13DDD /* demo-flare-backdrop.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 93BDB9896A0F83509AF0B098 /* demo-flare-backdrop.jpg */; };
 		5791C2E27A9694D210B75C6D /* MatroskaHostTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEC40FBDDCD37C2AA2668EFD /* MatroskaHostTests.swift */; };
 		593C585C5999D9824D4767E0 /* MatroskaControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECEEBF0CA8A0784B05FB550A /* MatroskaControls.swift */; };
+		596B03598183EA2A8ED97C9D /* CloudSignIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA0514E3DCB42BC72D682B82 /* CloudSignIn.swift */; };
 		5E991F4D710ED3D3AE2025A3 /* NextEpisode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93298BAC2467C29B49BF1541 /* NextEpisode.swift */; };
 		6258BBE74C7EA881C605451F /* BrowseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92162668199655FD51CEEC74 /* BrowseView.swift */; };
 		62A780D2A1508AD01F0C6331 /* demo-pole-sd.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = D1378013F61F8D81A09CFA2B /* demo-pole-sd.mp4 */; };
@@ -125,6 +126,7 @@
 		C3AF3CCA7DB08B10D1DE6524 /* LibraryModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB4E4384E937446501009356 /* LibraryModel.swift */; };
 		C62DF02353C88022508CD0A2 /* demo-flare-poster.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 88038813D065B52028F90A98 /* demo-flare-poster.jpg */; };
 		C76B06A352B8F2E48C45A16B /* demo-flare-hd.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = 1B395C2B9A89C77BC6A910DD /* demo-flare-hd.mp4 */; };
+		C8BE3B508026C2064075357B /* CloudSignIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA0514E3DCB42BC72D682B82 /* CloudSignIn.swift */; };
 		C8FE6C5DE932983CA5818EB0 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = D588B9BC7AA6B2E3622857EE /* PrivacyInfo.xcprivacy */; };
 		CC31941A3D278A92D0EF8B40 /* demo-disk-sd.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = 4B0F296D4BF742F571B3CCE0 /* demo-disk-sd.mp4 */; };
 		CC8DFA1BBEA6A7DB4335E3E9 /* demo-night.vtt in Resources */ = {isa = PBXBuildFile; fileRef = 863B0C56B3F74569496001D5 /* demo-night.vtt */; };
@@ -259,6 +261,7 @@
 		D1378013F61F8D81A09CFA2B /* demo-pole-sd.mp4 */ = {isa = PBXFileReference; path = "demo-pole-sd.mp4"; sourceTree = "<group>"; };
 		D588B9BC7AA6B2E3622857EE /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		D5E62A168F418E5FCCFC532F /* demo-light-backdrop.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "demo-light-backdrop.jpg"; sourceTree = "<group>"; };
+		DA0514E3DCB42BC72D682B82 /* CloudSignIn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudSignIn.swift; sourceTree = "<group>"; };
 		DB642A8230C16F2045E694BB /* demo-mars-hd.mp4 */ = {isa = PBXFileReference; path = "demo-mars-hd.mp4"; sourceTree = "<group>"; };
 		DE618EDF72007B73CF12AAB0 /* demo-light-poster.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "demo-light-poster.jpg"; sourceTree = "<group>"; };
 		DF10B789B48CE0414AE89FD1 /* demo-mars.vtt */ = {isa = PBXFileReference; path = "demo-mars.vtt"; sourceTree = "<group>"; };
@@ -399,6 +402,7 @@
 			isa = PBXGroup;
 			children = (
 				0A6F3C2E2C25AE8120EC27D1 /* Account.swift */,
+				DA0514E3DCB42BC72D682B82 /* CloudSignIn.swift */,
 				491A110BCB51D9B62CEC22DD /* SessionVault.swift */,
 			);
 			path = Accounts;
@@ -794,6 +798,7 @@
 				F9CBB40E4084713C1051D841 /* AccountView.swift in Sources */,
 				6258BBE74C7EA881C605451F /* BrowseView.swift in Sources */,
 				39249AA403DD57F05F8DA061 /* CaptionChoice.swift in Sources */,
+				596B03598183EA2A8ED97C9D /* CloudSignIn.swift in Sources */,
 				DE0CFD72D4B0626B97105FF8 /* DemoCatalog.swift in Sources */,
 				B7301CD9561970EA210B6618 /* DemoService.swift in Sources */,
 				207FF161E6D31CAD885F105A /* Design.swift in Sources */,
@@ -828,6 +833,7 @@
 				63CA25592E92F4D71B176AE5 /* AccountView.swift in Sources */,
 				2DAA6FA2D6EB54A5698B7A1D /* BrowseView.swift in Sources */,
 				12FB97870573632FC6FBB313 /* CaptionChoice.swift in Sources */,
+				C8BE3B508026C2064075357B /* CloudSignIn.swift in Sources */,
 				3657D4155F58918866578F78 /* DemoCatalog.swift in Sources */,
 				FB6022226D42A40A19CC3D5E /* DemoService.swift in Sources */,
 				0A334B1776BCF6CE65D30517 /* Design.swift in Sources */,
@@ -1002,7 +1008,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
@@ -1020,7 +1026,7 @@
 				GENERATE_INFOPLIST_FILE = NO;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 1.0.1;
+				MARKETING_VERSION = 1.0.2;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				OTHER_LDFLAGS = "$(inherited) -Wl,-needed_framework,AVKit";
@@ -1088,7 +1094,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_PREVIEWS = YES;
@@ -1112,7 +1118,7 @@
 				GENERATE_INFOPLIST_FILE = NO;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 1.0.1;
+				MARKETING_VERSION = 1.0.2;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -1161,7 +1167,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.saminyasar.samstream.debug;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.saminyasar.samstream.debug$(SAMSTREAM_DEBUG_SUFFIX)";
 				PRODUCT_MODULE_NAME = SamStream;
 				PRODUCT_NAME = SamStream;
 				SDKROOT = macosx;
