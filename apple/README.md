@@ -1,0 +1,51 @@
+# SamStream for Apple devices
+
+Use your AIOStreams library on iPhone, iPhone Duo, iPad and Mac. One SwiftUI project shares the Jellyfin client, library and AVKit player across both targets. The apps connect to your chosen server directly. You can turn off your computers when watching on another device.
+
+## Install
+
+- **Mac** · [Download the signed and notarized universal app](https://github.com/Samin12/SamStream/releases/download/samstream-v1.0.0/SamStream-1.0.0-macOS.zip), unzip it, drag SamStream to Applications and open it. Requires macOS 15 or later on Apple silicon or Intel. A [SHA-256 checksum](https://github.com/Samin12/SamStream/releases/download/samstream-v1.0.0/SamStream-1.0.0-macOS.zip.sha256) is included in the release.
+- **iPhone and iPad** · Requires iOS or iPadOS 18 or later. Internal testers can install from their TestFlight invitation. To build your own copy, follow the Xcode steps below.
+
+Choose **Explore the demo** to try seven short films, three collections of episodes, two video qualities and timed English subtitles offline. All demo history and favorites are fictional. Exiting the demo clears them.
+
+## Connect your library
+
+1. Keep **Midnight Ignite · AIOStreams Stable** for that community instance, or select the pencil and enter the HTTPS address of your AIOStreams Jellyfin endpoint. The preset is a public server address. It contains no account or profile.
+2. Choose **Quick Connect**. Leave the six-digit code on screen.
+3. On a device signed in to the same server, open **Settings → Account → Quick Connect** and approve that code. From a signed-in SamStream device, open **You → Quick Connect**, enter the code and choose **Approve device**. Approve only a device you recognize.
+4. Your library opens after approval. Sign out under **You** to switch servers on this device. If a code expires, cancel and request a new one.
+
+SamStream stores the signed-in session in the device Keychain. Use a server you trust. It receives search terms, favorites and playback events to keep your profile in sync. Artwork, video and previews can come from hosts your server selects. There are no analytics, ads, bundled provider keys or third-party catalog subscriptions.
+
+## Watch
+
+- **Home** shows your recent titles and prioritizes US movie and TV rows when your profile supplies them. Use **Discover** to change catalogs and genres, or **Search** to find a title. Select a heart to sync a favorite.
+- **Play** starts a compatible version automatically. **Continue watching** resumes directly. For a specific quality, select **Versions** in the details or playback options. A failed automatic start tries alternative versions when available. A preview opens in the player for direct video, or in the external viewer for a web trailer.
+- **Subtitles** start automatically on each title and version. English is preferred initially. Change the preferred language under **You → Playback**, or use the subtitle menu while watching. SamStream checks embedded tracks and the server’s text tracks and tries another track when one fails. If none works, try a different version. Silent or uncaptioned media may have no usable track.
+- **Up next** starts the following episode after five seconds. Cancel the countdown or turn off **Autoplay next episode** under **You → Playback**.
+- **iPhone Duo** keeps the current title and playback session across posture changes. In the half-open position the video and controls occupy separate panels.
+
+<img src="Screenshots/Duo.png" width="650" alt="A captioned film on one half of iPhone Duo and playback controls on the other">
+
+Playback uses native Apple codecs and secure direct streams. HLS and MP4 with compatible video and audio work best. Files that require a different decoder, custom headers or an external download client may need another version. SamStream uses the media sources that your authorized profile provides. It does not run a transcoder or a local server.
+
+## Build and test
+
+Open [SamStream.xcodeproj](SamStream.xcodeproj) in Xcode 27.1 or later. Select **SamStream-iOS** with an iPhone or iPad simulator, or **SamStream-macOS** with My Mac. Run the scheme and select **Explore the demo**. A device or distribution build requires your own developer team and a bundle identifier you control. The Mac debug build uses a separate sandbox.
+
+Run these commands from the repository root on a Mac with Xcode selected.
+
+```sh
+swift test --package-path apple
+xcodebuild -project apple/SamStream.xcodeproj -scheme SamStream-macOS -destination 'platform=macOS' test
+xcodebuild -project apple/SamStream.xcodeproj -scheme SamStream-iOS -showdestinations
+```
+
+For iOS, select one of the listed simulators in Xcode and run **Product → Test**. The [host tests](IntegrationTests/HostTests.swift) run inside each app. The [Swift tests](Tests/) cover the HTTP contract with fixtures, account state, playback, caption timing, progress and decoded video frames. Tests require no personal login. The Xcode project is checked in. After changing the file layout, regenerate it with XcodeGen from this directory using [project.yml](project.yml).
+
+## Source and credits
+
+SamStream is an independent fork of [AIOStreams](https://github.com/Viren070/AIOStreams) by Viren070 and contributors, distributed under the [GNU AGPL v3](../LICENSE). The client follows the [web Jellyfin implementation](../packages/web/src/lib/jellyfin/). See [upstream updates](UPSTREAM.md) to check and integrate new changes. Native app updates require a new build.
+
+The offline films use public-domain NASA visualizations with original edits, music and descriptive captions. See [sample credits and sources](DemoResources/NOTICE.md). NASA does not sponsor or endorse SamStream.

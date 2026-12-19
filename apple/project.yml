@@ -1,0 +1,153 @@
+name: SamStream
+options:
+  minimumXcodeGenVersion: 2.42.0
+  deploymentTarget:
+    iOS: "18.0"
+    macOS: "15.0"
+  createIntermediateGroups: true
+  generateEmptyDirectories: false
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    PRODUCT_BUNDLE_IDENTIFIER: com.saminyasar.samstream
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: 1
+    CODE_SIGN_STYLE: Automatic
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    ENABLE_PREVIEWS: YES
+    SWIFT_EMIT_LOC_STRINGS: YES
+    DEAD_CODE_STRIPPING: YES
+    GENERATE_INFOPLIST_FILE: NO
+    ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: NO
+    # VideoPlayer in _AVKit_SwiftUI resolves its Objective-C superclass at
+    # runtime on some systems. Retain AVKit even when the linker sees no references.
+    OTHER_LDFLAGS: "$(inherited) -Wl,-needed_framework,AVKit"
+targetTemplates:
+  Client:
+    type: application
+    sources:
+      - path: Sources
+      - path: Assets/Media.xcassets
+      - path: DemoResources
+        buildPhase: resources
+      - path: Config/PrivacyInfo.xcprivacy
+        buildPhase: resources
+      - path: ../LICENSE
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_NAME: SamStream
+        PRODUCT_MODULE_NAME: SamStream
+    info:
+      path: Config/${target_name}-Info.plist
+      properties:
+        CFBundleDisplayName: SamStream
+        CFBundleName: SamStream
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSHumanReadableCopyright: "SamStream contributors · Based on AIOStreams by Viren070 and contributors · AGPL-3.0"
+        ITSAppUsesNonExemptEncryption: false
+        LSApplicationCategoryType: public.app-category.entertainment
+targets:
+  SamStream-iOS:
+    templates: [Client]
+    platform: iOS
+    sources:
+      - path: Assets/iOS.xcassets
+    settings:
+      base:
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SUPPORTS_MACCATALYST: NO
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+        SUPPORTED_PLATFORMS: "iphoneos iphonesimulator"
+    info:
+      path: Config/SamStream-iOS-Info.plist
+      properties:
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UILaunchScreen: {}
+        UIUserInterfaceStyle: Dark
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UIApplicationSupportsIndirectInputEvents: true
+  SamStream-macOS:
+    templates: [Client]
+    platform: macOS
+    sources:
+      - path: Assets/macOS.xcassets
+    info:
+      path: Config/SamStream-macOS-Info.plist
+      properties:
+        NSPrincipalClass: NSApplication
+        LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
+    settings:
+      base:
+        ENABLE_APP_SANDBOX: YES
+        ENABLE_HARDENED_RUNTIME: YES
+        ENABLE_OUTGOING_NETWORK_CONNECTIONS: YES
+        ENABLE_USER_SELECTED_FILES: ""
+        COMBINE_HIDPI_IMAGES: YES
+        CODE_SIGN_ENTITLEMENTS: Config/SamStream.entitlements
+      configs:
+        Debug:
+          # Keep local test runs out of the installed app's signed sandbox.
+          PRODUCT_BUNDLE_IDENTIFIER: com.saminyasar.samstream.debug
+          CODE_SIGN_STYLE: Manual
+          CODE_SIGN_IDENTITY: "-"
+  SamStream-iOS-Tests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [IntegrationTests]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.saminyasar.samstream.hosttests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/SamStream.app/SamStream"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+        TARGETED_DEVICE_FAMILY: "1,2"
+    dependencies:
+      - target: SamStream-iOS
+  SamStream-macOS-Tests:
+    type: bundle.unit-test
+    platform: macOS
+    sources: [IntegrationTests]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.saminyasar.samstream.hosttests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/SamStream.app/Contents/MacOS/SamStream"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+    dependencies:
+      - target: SamStream-macOS
+schemes:
+  SamStream-iOS:
+    build:
+      targets:
+        SamStream-iOS: all
+    test:
+      config: Debug
+      targets: [SamStream-iOS-Tests]
+    run:
+      config: Debug
+    archive:
+      config: Release
+  SamStream-macOS:
+    build:
+      targets:
+        SamStream-macOS: all
+    test:
+      config: Debug
+      targets: [SamStream-macOS-Tests]
+    run:
+      config: Debug
+    archive:
+      config: Release

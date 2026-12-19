@@ -1,0 +1,109 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import XCTest
+import AVKit
+import SwiftUI
+@testable import SamStream
+
+/// These run *inside* each app, so missing framework linkage, bundle resources or
+/// Keychain entitlements can't be masked by a SwiftPM command-line test host.
+final class HostTests: XCTestCase {
+    func testKeychainRoundTripInIsolatedSlot() async throws {
+        let slot = "test-" + UUID().uuidString
+        let vault = SessionVault(account: slot)
+        let server = try ServerAddress.parse("https://example.invalid/jellyfin")
+        let first = ServerSession(server: server, deviceID: "test-device", userID: "one",
+                                  name: "Fixture", token: UUID().uuidString)
+        let second = ServerSession(server: server, deviceID: "test-device", userID: "two",
+                                   name: "Fixture", token: UUID().uuidString)
+        do {
+            let empty = try await vault.load()
+            XCTAssertNil(empty)
+            try await vault.save(first)
+            let stored = try await SessionVault(account: slot).load()
+            XCTAssertEqual(stored, first)
+            try await vault.save(second)
+            let updated = try await vault.load()
+            XCTAssertEqual(updated, second)
+            try await vault.clear()
+            let removed = try await vault.load()
+            XCTAssertNil(removed)
+        } catch {
+            try? await vault.clear()
+            throw error
+        }
+    }
+
+    @MainActor func testNativePlaybackAndResume() async throws {
+        let service = DemoService()
+        let movie = try await service.item(id: "moon")
+        let controller = PlaybackController(request: PlaybackRequest(item: movie), service: service)
+        controller.open()
+        try await waitFor { controller.player != nil }
+        XCTAssertEqual(controller.selected?.id, "hd")
+        let player = try XCTUnwrap(controller.player)
+        player.isMuted = true
+        let view = VideoPlayer(player: player) { Text("Sample caption") }
+        #if os(iOS)
+        let host = UIHostingController(rootView: view)
+        host.loadViewIfNeeded()
+        host.view.frame = CGRect(x: 0, y: 0, width: 480, height: 270)
+        host.view.layoutIfNeeded()
+        #else
+        let host = NSHostingView(rootView: view)
+        host.frame = CGRect(x: 0, y: 0, width: 480, height: 270)
+        host.layoutSubtreeIfNeeded()
+        #endif
+        try await waitFor { controller.stage == .watching && controller.position > 0.45 }
+        XCTAssertEqual(player.currentItem?.status, .readyToPlay)
+        try await waitFor { controller.caption?.contains("Moon") == true }
+        XCTAssertEqual(controller.selectedTrack, controller.tracks.first?.id)
+        XCTAssertFalse(controller.captionsUnavailable)
+        controller.seek(to: 8)
+        try await waitFor { controller.position >= 8 && controller.caption != nil }
+        controller.pauseForBackground()
+        try await waitFor { !controller.playing }
+        var closed = false
+        controller.close { closed = true }
+        try await waitFor { closed }
+        let history = await service.resume()
+        XCTAssertEqual(history.first?.id, movie.id)
+        XCTAssertGreaterThanOrEqual(history.first?.position ?? 0, 7.9)
+        withExtendedLifetime(host) {}
+    }
+
+    @MainActor func testLibraryNavigationAndSearch() async throws {
+        let library = LibraryModel(service: DemoService(), isDemo: true)
+        await library.reload()
+        let movies = try XCTUnwrap(library.catalogs(for: .movies).first)
+        let series = try XCTUnwrap(library.catalogs(for: .series).first)
+        XCTAssertEqual(library.rows[movies]?.items.count, 7)
+        XCTAssertEqual(library.rows[series]?.items.count, 3)
+        let item = try XCTUnwrap(library.rows[movies]?.items.first)
+        await library.toggleFavorite(item)
+        await library.refreshFavorites()
+        XCTAssertTrue(library.isFavorite(item))
+        library.select(.search)
+        library.searchTerm = "earth"
+        await library.search()
+        XCTAssertEqual(library.searchResults.first?.name, "Earthbound")
+        library.open(item)
+        XCTAssertEqual(library.path.last, .title(item))
+        library.select(.saved)
+        XCTAssertTrue(library.path.isEmpty)
+        let artwork = try await library.service.artwork(for: item, kind: .poster, width: 400)
+        XCTAssertGreaterThan(artwork.count, 1000)
+        XCTAssertNotNil(Bundle.main.url(forResource: "LICENSE", withExtension: nil))
+        XCTAssertNotNil(Bundle.main.url(forResource: "NOTICE", withExtension: "md"))
+    }
+
+    @MainActor private func waitFor(_ condition: () -> Bool) async throws {
+        let deadline = ContinuousClock.now + .seconds(12)
+        while !condition() {
+            if ContinuousClock.now >= deadline {
+                XCTFail("Timed out waiting for playback state")
+                throw CancellationError()
+            }
+            try await Task.sleep(for: .milliseconds(70))
+        }
+    }
+}

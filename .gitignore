@@ -11,3 +11,18 @@ metadata.json
 data/
 testing/
 build/
+# SamStream Apple development
+/.local/
+/apple/.build/
+/apple/.swiftpm/
+**/xcuserdata/
+*.xcuserstate
+*.xcarchive
+*.mobileprovision
+*.provisionprofile
+*.p8
+*.p12
+*.cer
+*.ipa
+*.dSYM
+.DS_Store

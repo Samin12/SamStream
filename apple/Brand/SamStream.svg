@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<title>SamStream</title>
+<defs>
+  <radialGradient id="bg" cx=".5" cy=".5" r=".60">
+    <stop stop-color="#13121a"/>
+    <stop offset=".57" stop-color="#0b0b0b"/>
+    <stop offset="1" stop-color="#070707"/>
+  </radialGradient>
+  <radialGradient id="flare" cx=".73" cy=".11" r=".57">
+    <stop stop-color="#9f92ff" stop-opacity=".075"/>
+    <stop offset="1" stop-color="#6152df" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="bloom" cx=".32" cy=".88" r=".55">
+    <stop stop-color="#6152df" stop-opacity=".09"/>
+    <stop offset="1" stop-color="#3f2eb2" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="top" gradientUnits="userSpaceOnUse" x1="264" y1="338" x2="788" y2="201">
+    <stop stop-color="#231c6b"/>
+    <stop offset=".23" stop-color="#6152df"/>
+    <stop offset=".63" stop-color="#9f92ff"/>
+    <stop offset="1" stop-color="#eeebff"/>
+  </linearGradient>
+  <linearGradient id="bottom" gradientUnits="userSpaceOnUse" x1="237" y1="735" x2="755" y2="789">
+    <stop stop-color="#9f92ff"/>
+    <stop offset=".47" stop-color="#6152df"/>
+    <stop offset=".80" stop-color="#3f2eb2"/>
+    <stop offset="1" stop-color="#231c6b"/>
+  </linearGradient>
+  <linearGradient id="front" gradientUnits="userSpaceOnUse" x1="212" y1="399" x2="812" y2="661">
+    <stop stop-color="#9f92ff"/>
+    <stop offset=".25" stop-color="#d4d0ff"/>
+    <stop offset=".72" stop-color="#8b79fa"/>
+    <stop offset="1" stop-color="#6152df"/>
+  </linearGradient>
+  <linearGradient id="rim" gradientUnits="userSpaceOnUse" x1="307" y1="237" x2="754" y2="304">
+    <stop stop-color="#d4d0ff" stop-opacity="0"/>
+    <stop offset=".6" stop-color="#ffffff" stop-opacity=".69"/>
+    <stop offset="1" stop-color="#eeebff" stop-opacity=".15"/>
+  </linearGradient>
+  <linearGradient id="highlight" gradientUnits="userSpaceOnUse" x1="225" y1="246" x2="776" y2="576">
+    <stop stop-color="#d4d0ff" stop-opacity=".12"/>
+    <stop offset=".46" stop-color="#ffffff" stop-opacity=".68"/>
+    <stop offset="1" stop-color="#eeebff" stop-opacity="0"/>
+  </linearGradient>
+</defs>
+<g id="tile">
+<rect width="1024" height="1024" fill="url(#bg)"/>
+<rect width="1024" height="1024" fill="url(#flare)"/>
+<rect width="1024" height="1024" fill="url(#bloom)"/>
+</g>
+<g id="ribbon">
+<path d="M 297 237 L 426 162 Q 512 112 598 162 L 786 272 Q 816 290 786 308 L 681 369 Q 660 381 639 369 L 529 305 Q 512 295 495 305 L 357 385 L 245 325 Q 242 269 297 237 Z" fill="url(#top)"/>
+<path d="M 727 787 L 598 862 Q 512 912 426 862 L 238 752 Q 208 734 238 716 L 343 655 Q 364 643 385 655 L 495 719 Q 512 729 529 719 L 667 639 L 779 699 Q 782 755 727 787 Z" fill="url(#bottom)"/>
+<path d="M 297 237 C 216 284 292 327 391 362 L 703 473 C 898 542 852 714 727 787 C 808 740 732 697 633 662 L 321 551 C 126 482 172 310 297 237 Z
+M 462 454 C 462 442 473 436 484 442 L 575 494 C 586 500 586 514 575 520 L 484 572 C 473 578 462 572 462 560 Z" fill-rule="evenodd" fill="url(#front)"/>
+<path d="M 297 237 C 216 284 292 327 391 362 L 703 473 Q 775 499 802 547 Q 761 498 699 476 L 387 367 C 282 330 211 283 297 237 Z" fill="url(#highlight)"/>
+<path d="M 297 237 L 426 162 Q 512 112 598 162 L 786 272 Q 817 291 784 309 Q 806 291 781 277 L 596 169 Q 513 120 427 167 Z" fill="url(#rim)"/>
+</g>
+</svg>
