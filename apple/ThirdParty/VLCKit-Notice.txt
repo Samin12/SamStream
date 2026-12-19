@@ -1,0 +1,62 @@
+VLCKit 4.0.0-b1
+
+SamStream embeds VideoLAN’s VLCKit dynamic framework for media playback. VLCKit and its use in SamStream are covered by the GNU Lesser General Public License, version 2.1 or, at your option, any later version (LGPL-2.1-or-later). The full license is included in VLCKit-LGPL-2.1.txt and available in About.
+
+VLCKit
+Copyright (C) 2007-2010 Pierre d'Herbemont
+Copyright (C) 2007, 2013-2025 VLC authors and VideoLAN
+
+libVLC
+Copyright (C) the VideoLAN VLC media player developers
+Copyright © 1996-2026 the VideoLAN team
+
+The library is provided without warranty, including any implied warranty of merchantability or fitness for a particular purpose. You may copy, modify and redistribute the library under the LGPL. You may modify SamStream for your own use, relink it with a modified library and reverse engineer it to debug those modifications.
+
+Source and build materials
+
+SamStream app source and Xcode project
+https://github.com/Samin12/SamStream/releases
+https://github.com/Samin12/SamStream/tree/main/apple
+
+VLCKit source, build scripts and patches
+https://github.com/videolan/vlckit/tree/4.0.0-b1
+https://github.com/videolan/vlckit/tree/4.0.0-b1/libvlc/patches
+
+The tagged compileAndBuildVLCKit.sh script checks out the following VLC revision and applies VideoLAN’s patches. The VLC tree includes the dependency recipes, checksums and patches under contrib/src.
+https://github.com/videolan/vlc/tree/cecd7211ecbce4b76bfe2668c3789be6413a48dd
+
+SamStream packaging changes
+
+The app uses the official dynamic library from the pinned Swift package. Released builds add a framework privacy manifest and replace VideoLAN build-machine directory prefixes in the embedded copy with fixed-width generic labels. The preparation script and manifest are included with SamStream's corresponding source under apple/Tools/prepare-vlckit.py and apple/Config/VLCKit. No decoder algorithms have been changed.
+
+Rebuilding and relinking
+
+1. Download the SamStream source for your release and the VLCKit source at the tag above. Use a fresh VLCKit checkout. Its build script resets the nested VLC checkout by default.
+2. In the VLCKit directory, use ./compileAndBuildVLCKit.sh -rf for iOS and its simulator or ./compileAndBuildVLCKit.sh -rxf for macOS. For changes to libVLC, keep a separate patched VLC source tree and pass its path with -e. See the tagged README and build script for prerequisites and options.
+3. Open apple/SamStream.xcodeproj in Xcode. In the app target, replace the VLCKit package product with your compatible rebuilt VLCKit.xcframework. Select Embed & Sign. Rebuild the SamStream-iOS or SamStream-macOS scheme for your target. Use your own signing settings and bundle identifier where required.
+4. When redistributing, retain the applicable copyright and license notices and provide the corresponding sources, including any changes, and the materials needed to relink.
+
+Additional playback components
+
+VLCKit includes FFmpeg code under the LGPL. The source and build recipe are available at
+https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz
+https://github.com/videolan/vlc/tree/cecd7211ecbce4b76bfe2668c3789be6413a48dd/contrib/src/ffmpeg
+
+VLCKit uses libass for subtitle rendering.
+https://github.com/libass/libass/tree/0.17.5
+
+ISC License
+
+Copyright (C) 2006-2016 libass contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.

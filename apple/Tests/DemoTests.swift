@@ -82,12 +82,51 @@ final class DemoTests: XCTestCase {
             XCTAssertTrue(FileManager.default.fileExists(atPath: stream.url.path))
             XCTAssertTrue(urls.insert(stream.url).inserted)
             XCTAssertEqual(stream.duration, video.duration)
+            XCTAssertEqual(stream.url.pathExtension, version.container)
+            if version.container == "mkv" {
+                XCTAssertTrue(stream.subtitles.isEmpty, "Matroska must use only the embedded tracks")
+                continue
+            }
             let track = try XCTUnwrap(stream.subtitles.first)
             XCTAssertTrue(track.url.isFileURL)
             let data = try await demo.subtitle(track)
             let timeline = try XCTUnwrap(SubtitleTimeline(data: data))
             XCTAssertNotNil(timeline.text(at: 1))
             XCTAssertNil(timeline.text(at: video.duration))
+        }
+    }
+
+    func testOptionalMatroskaVersionsHaveEmbeddedCaptionsAndKeepMP4First() async throws {
+        let demo = DemoService()
+        for (id, codecs) in [
+            ("moon", ["V_MPEG4/ISO/AVC", "A_AAC", "S_TEXT/UTF8", "S_TEXT/ASS"]),
+            ("rising", ["V_MPEGH/ISO/HEVC", "A_AC3", "S_TEXT/ASS"])
+        ] {
+            let versions = try await demo.versions(itemID: id, refresh: false)
+            XCTAssertEqual(versions.map(\.id), ["hd", "sd", "mkv"])
+            XCTAssertEqual(versions.filter(\.recommended).map(\.id), ["hd"])
+            let mkv = try XCTUnwrap(versions.last)
+            XCTAssertEqual(mkv.container, "mkv")
+            XCTAssertEqual(mkv.quality, "720p")
+            XCTAssertTrue(mkv.name.contains("MKV"))
+            let stream = try await demo.resolve(itemID: id, versionID: mkv.id)
+            XCTAssertTrue(stream.url.isFileURL)
+            XCTAssertEqual(stream.url.lastPathComponent, "demo-\(id)-mkv.mkv")
+            XCTAssertEqual(stream.sourceID, mkv.id)
+            XCTAssertTrue(stream.subtitles.isEmpty)
+            // Check the bundled file's EBML signature and Matroska codec IDs.
+            // This guards against accidental MP4 substitution without a decoder.
+            let header = try Data(contentsOf: stream.url, options: .mappedIfSafe).prefix(16_384)
+            XCTAssertTrue(header.starts(with: [0x1A, 0x45, 0xDF, 0xA3]))
+            for token in ["matroska"] + codecs {
+                XCTAssertNotNil(header.range(of: Data(token.utf8)), "\(id) missing \(token)")
+            }
+        }
+        do {
+            _ = try await demo.resolve(itemID: "disk", versionID: "mkv")
+            XCTFail("Matroska is unavailable on titles without a matching sample")
+        } catch let error as ServiceError {
+            XCTAssertEqual(error, .noStream)
         }
     }
 

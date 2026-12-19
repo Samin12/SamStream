@@ -137,7 +137,9 @@ private struct PlaybackOptions: Encodable {
     let DeviceProfile = [
         "DirectPlayProfiles": [
             ["Type": "Video", "Container": "mp4,m4v,mov", "VideoCodec": "h264,hevc", "AudioCodec": "aac,mp3,ac3,eac3,alac"],
-            ["Type": "Video", "Container": "m3u8", "VideoCodec": "h264,hevc", "AudioCodec": "aac,ac3,eac3"]
+            ["Type": "Video", "Container": "m3u8", "VideoCodec": "h264,hevc", "AudioCodec": "aac,ac3,eac3"],
+            ["Type": "Video", "Container": "mkv", "VideoCodec": "h264,hevc,vp9,av1",
+             "AudioCodec": "aac,ac3,eac3,mp3,opus,flac,vorbis,dts"]
         ],
         "SubtitleProfiles": [["Format": "vtt", "Method": "External"]]
     ]

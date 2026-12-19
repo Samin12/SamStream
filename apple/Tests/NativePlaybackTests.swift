@@ -12,11 +12,15 @@ final class NativePlaybackTests: XCTestCase {
         let titles = try await demo.browse(movies, offset: 0, limit: 100).items
         XCTAssertFalse(titles.isEmpty)
         for title in titles {
+            // These are the direct AVPlayer controls. The app's Matroska route
+            // has separate integration coverage for the embedded tracks.
             let versions = try await demo.versions(itemID: title.id, refresh: false)
+                .filter { $0.container == "mp4" }
             XCTAssertEqual(Set(versions.map(\.id)), ["hd", "sd"], title.name)
             for version in versions {
                 let stream = try await demo.resolve(itemID: title.id, versionID: version.id)
                 guard stream.url.isFileURL else { return XCTFail("Only bundled samples may play in tests") }
+                XCTAssertEqual(stream.url.pathExtension, "mp4")
                 let asset = AVURLAsset(url: stream.url)
                 let (playable, duration) = try await asset.load(.isPlayable, .duration)
                 let video = try await asset.loadTracks(withMediaType: .video)

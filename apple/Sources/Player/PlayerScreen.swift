@@ -2,12 +2,13 @@
 import AVKit
 import SwiftUI
 
-/// The same AVKit surface is retained through phone, open and tabletop layouts.
+/// Keep the active video surface mounted through phone, open and tabletop layouts.
 @MainActor
 struct PlayerScreen: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var lifetime: PlayerLifetime
     @State private var artwork: CGImage?
+    @State private var narrowHeader = false
     private let onClose: () -> Void
     private var model: PlaybackController { lifetime.controller }
 
@@ -33,15 +34,11 @@ struct PlayerScreen: View {
                 Color.black.ignoresSafeArea()
                 switch model.stage {
                 case .preparing, .watching:
-                    VStack(spacing: 0) {
-                        if layout.controls == nil { header }
-                        movie
-                    }
-                    .placed(in: layout.video)
+                    movie(tabletop: layout.controls != nil).placed(in: layout.video)
                     if let controls = layout.controls {
                         VStack(spacing: 0) {
                             header
-                            TabletopControls(model: model)
+                            TabletopControls(model: model, compact: controls.height < 330 || controls.width < 320)
                         }
                         .background(PlayerColors.ink)
                         .placed(in: controls)
@@ -78,7 +75,7 @@ struct PlayerScreen: View {
     }
 
     private var header: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: narrowHeader ? 4 : 12) {
             Button { model.close(onClose) } label: {
                 if model.closing {
                     ProgressView().controlSize(.small).frame(width: 44, height: 44)
@@ -99,7 +96,8 @@ struct PlayerScreen: View {
                 Text(verbatim: model.request.item.name).font(.headline).lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            if model.syncProblem, model.stage == .watching {
+            .layoutPriority(-1)
+            if model.syncProblem, model.stage == .watching, !narrowHeader {
                 Button { model.retrySync() } label: {
                     Image(systemName: "icloud.slash").foregroundStyle(PlayerColors.accent).frame(width: 44, height: 44)
                 }
@@ -107,6 +105,9 @@ struct PlayerScreen: View {
                 .help("Progress couldn’t sync. Try again now.")
             }
             if model.stage == .watching {
+                #if canImport(VLCKit)
+                audioMenu
+                #endif
                 captionMenu
                 if !model.request.isPreview { playbackMenu }
             } else if model.stage == .preparing, model.versions.count > 1 {
@@ -115,9 +116,35 @@ struct PlayerScreen: View {
             }
         }
         .buttonStyle(.plain)
-        .padding(.horizontal, 12)
+        .padding(.horizontal, narrowHeader ? 6 : 12)
         .padding(.vertical, 4)
+        .onGeometryChange(for: Bool.self) { $0.size.width < 340 } action: { narrowHeader = $0 }
     }
+
+    #if canImport(VLCKit)
+    @ViewBuilder private var audioMenu: some View {
+        if let engine = model.matroska, engine.audioChoices.count > 1 {
+            Menu {
+                ForEach(engine.audioChoices, id: \.id) { track in
+                    Button { engine.selectAudio(track.id) } label: {
+                        if engine.selectedAudio == track.id {
+                            Label { Text(verbatim: track.title) } icon: { Image(systemName: "checkmark") }
+                        } else { Text(verbatim: track.title) }
+                    }
+                }
+            } label: {
+                PlayerIcon(symbol: "speaker.wave.2")
+            }
+            .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .accessibilityLabel("Audio tracks")
+            .accessibilityValue(engine.audioChoices.first { $0.id == engine.selectedAudio }?.title ?? "Default")
+            .accessibilityIdentifier("player.audio")
+            .help("Audio tracks")
+        }
+    }
+    #endif
 
     private var captionMenu: some View {
         Menu {
@@ -167,6 +194,9 @@ struct PlayerScreen: View {
 
     private var playbackMenu: some View {
         Menu {
+            if model.syncProblem && narrowHeader {
+                Button("Retry progress sync", systemImage: "icloud.slash") { model.retrySync() }
+            }
             if model.upNext != nil {
                 Button("Next episode", systemImage: "forward.end.fill") { model.playNext() }
             }
@@ -186,15 +216,41 @@ struct PlayerScreen: View {
         .help("Playback options")
     }
 
-    private var movie: some View {
-        ZStack {
-            Color.black
-            if let player = model.player {
-                VideoPlayer(player: player) {
-                    PlayerCaptions(model: model)
-                }
-                .accessibilityIdentifier("player.video")
+    @ViewBuilder private func movie(tabletop: Bool) -> some View {
+        #if canImport(VLCKit)
+        if let engine = model.matroska {
+            MatroskaControls(model: model, tabletop: tabletop) {
+                MatroskaSurface(engine: engine).accessibilityIdentifier("player.video")
+            } header: {
+                header
+            } status: {
+                movieStatus
             }
+            .id(model.selected?.id)
+        } else {
+            avKitMovie(tabletop: tabletop)
+        }
+        #else
+        avKitMovie(tabletop: tabletop)
+        #endif
+    }
+
+    private func avKitMovie(tabletop: Bool) -> some View {
+        VStack(spacing: 0) {
+            if !tabletop { header }
+            ZStack {
+                Color.black
+                if let player = model.player {
+                    VideoPlayer(player: player) { PlayerCaptions(model: model) }
+                        .accessibilityIdentifier("player.video")
+                }
+                movieStatus
+            }
+        }
+    }
+
+    private var movieStatus: some View {
+        ZStack {
             if model.stage == .watching, model.offerNext {
                 Button { model.playNext() } label: {
                     Label("Next episode", systemImage: "forward.end.fill")
@@ -358,8 +414,9 @@ struct PlayerScreen: View {
     deinit { Task { @MainActor [controller] in controller.disappeared() } }
 }
 
-private struct PlayerCaptions: View {
+struct PlayerCaptions: View {
     let model: PlaybackController
+    var minimumBottomInset: CGFloat = 0
 
     var body: some View {
         GeometryReader { proxy in
@@ -374,7 +431,7 @@ private struct PlayerCaptions: View {
                     .background(.black.opacity(0.78), in: .rect(cornerRadius: 5))
                     .frame(maxWidth: proxy.size.width * 0.9)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-                    .padding(.bottom, proxy.size.height * 0.1)
+                    .padding(.bottom, max(minimumBottomInset, proxy.size.height * 0.1))
             }
         }
         .allowsHitTesting(false)
@@ -667,45 +724,54 @@ private struct VersionRow: View {
 
 private struct TabletopControls: View {
     let model: PlaybackController
+    let compact: Bool
     @State private var scrubbing: Double?
 
     var body: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: compact ? 6 : 16) {
             Spacer(minLength: 0)
-            if let selected = model.selected {
+            if !compact, let selected = model.selected {
                 Text(verbatim: selected.name)
                     .font(.subheadline).foregroundStyle(.secondary)
                     .multilineTextAlignment(.center).lineLimit(2)
             }
-            HStack(spacing: 26) {
+            HStack(spacing: compact ? 14 : 26) {
                 Button { model.seek(to: model.position - 15) } label: {
                     Image(systemName: "gobackward.15").frame(width: 44, height: 44)
                 }
                 .disabled(model.duration == 0)
+                .keyboardShortcut(.leftArrow, modifiers: [])
                 .accessibilityLabel("Back 15 seconds")
                 Button { model.toggle() } label: {
                     Image(systemName: model.playing ? "pause.fill" : "play.fill")
                         .foregroundStyle(.black)
-                        .frame(width: 68, height: 68)
+                        .frame(width: compact ? 56 : 68, height: compact ? 56 : 68)
                         .background(.white, in: .circle)
                 }
                 .accessibilityLabel(model.playing ? "Pause" : "Play")
                 .accessibilityIdentifier("player.tabletop.toggle")
+                .keyboardShortcut(.space, modifiers: [])
                 Button { model.seek(to: model.position + 15) } label: {
                     Image(systemName: "goforward.15").frame(width: 44, height: 44)
                 }
                 .disabled(model.duration == 0)
+                .keyboardShortcut(.rightArrow, modifiers: [])
                 .accessibilityLabel("Forward 15 seconds")
             }
             .buttonStyle(.plain)
             .font(.title2.bold())
             if model.duration > 0 {
                 VStack(spacing: 4) {
-                    Slider(value: Binding(get: { scrubbing ?? min(model.duration, model.position) },
-                                          set: { scrubbing = $0 }), in: 0...model.duration) { editing in
-                        if !editing, let time = scrubbing { model.seek(to: time); scrubbing = nil }
+                    Slider(value: Binding(get: { min(model.duration, max(0, scrubbing ?? model.position)) },
+                                          set: { time in
+                                              if scrubbing == nil { model.seek(to: time) }
+                                              else { scrubbing = time }
+                                          }), in: 0...model.duration) { editing in
+                        if editing { scrubbing = model.position }
+                        else if let time = scrubbing { model.seek(to: time); scrubbing = nil }
                     }
                     .accessibilityLabel("Playback position")
+                    .accessibilityIdentifier("player.tabletop.position")
                     HStack {
                         Text(PlayerClock.label(scrubbing ?? model.position))
                         Spacer()
@@ -719,8 +785,8 @@ private struct TabletopControls: View {
         }
         .disabled(model.stage != .watching)
         .frame(maxWidth: 530)
-        .padding(.horizontal, 26)
-        .padding(.vertical, 12)
+        .padding(.horizontal, compact ? 12 : 26)
+        .padding(.vertical, compact ? 4 : 12)
     }
 
 }

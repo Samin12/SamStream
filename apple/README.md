@@ -1,13 +1,13 @@
 # SamStream for Apple devices
 
-Use your AIOStreams library on iPhone, iPhone Duo, iPad and Mac. One SwiftUI project shares the Jellyfin client, library and AVKit player across both targets. The apps connect to your chosen server directly. You can turn off your computers when watching on another device.
+Use your AIOStreams library on iPhone, iPhone Duo, iPad and Mac. One SwiftUI project shares the Jellyfin client, library and playback controls across both targets. The apps connect to your chosen server directly. You can turn off your computers when watching on another device.
 
 ## Install
 
-- **Mac** · [Download the signed and notarized universal app](https://github.com/Samin12/SamStream/releases/download/samstream-v1.0.0/SamStream-1.0.0-macOS.zip), unzip it, drag SamStream to Applications and open it. Requires macOS 15 or later on Apple silicon or Intel. A [SHA-256 checksum](https://github.com/Samin12/SamStream/releases/download/samstream-v1.0.0/SamStream-1.0.0-macOS.zip.sha256) is included in the release.
+- **Mac** · [Download the signed and notarized universal app](https://github.com/Samin12/SamStream/releases/download/samstream-v1.0.1/SamStream-1.0.1-macOS.zip), unzip it, drag SamStream to Applications and open it. Requires macOS 15 or later on Apple silicon or Intel. A [SHA-256 checksum](https://github.com/Samin12/SamStream/releases/download/samstream-v1.0.1/SamStream-1.0.1-macOS.zip.sha256) is included in the release.
 - **iPhone and iPad** · Requires iOS or iPadOS 18 or later. Internal testers can install from their TestFlight invitation. To build your own copy, follow the Xcode steps below.
 
-Choose **Explore the demo** to try seven short films, three collections of episodes, two video qualities and timed English subtitles offline. All demo history and favorites are fictional. Exiting the demo clears them.
+Choose **Explore the demo** to try seven short films, three collections of episodes, two video qualities and timed English subtitles offline. To test MKV, choose **Discover → Earthbound → Versions → Matroska (MKV)** for H.264 with embedded English SRT and ASS subtitles, or **Earthrise** for HEVC Main 10 with AC-3 audio and styled ASS captions. All demo history and favorites are fictional. Exiting the demo clears them.
 
 ## Connect your library
 
@@ -28,11 +28,11 @@ SamStream stores the signed-in session in the device Keychain. Use a server you 
 
 <img src="Screenshots/Duo.png" width="650" alt="A captioned film on one half of iPhone Duo and playback controls on the other">
 
-Playback uses native Apple codecs and secure direct streams. HLS and MP4 with compatible video and audio work best. Files that require a different decoder, custom headers or an external download client may need another version. SamStream uses the media sources that your authorized profile provides. It does not run a transcoder or a local server.
+SamStream plays supported HLS and MP4 video in AVKit. MKV opens in the built-in VideoLAN decoder. Both use the same resume position, subtitle choices, progress updates and next-episode controls. On a Mac, press Space to pause or resume and use the arrow keys to skip 15 seconds. A stream that requires custom headers, an external download client or unsupported codecs may need another version. SamStream uses the media sources that your authorized profile provides. It does not run a transcoder or a local server.
 
 ## Build and test
 
-Open [SamStream.xcodeproj](SamStream.xcodeproj) in Xcode 27.1 or later. Select **SamStream-iOS** with an iPhone or iPad simulator, or **SamStream-macOS** with My Mac. Run the scheme and select **Explore the demo**. A device or distribution build requires your own developer team and a bundle identifier you control. The Mac debug build uses a separate sandbox.
+Open [SamStream.xcodeproj](SamStream.xcodeproj) in Xcode 27.1 or later. Allow Xcode to resolve the pinned [VideoLAN VLCKit package](https://github.com/videolan/vlckit/tree/4.0.0-b1) on the first build. Select **SamStream-iOS** with an iPhone or iPad simulator, or **SamStream-macOS** with My Mac. Run the scheme and select **Explore the demo**. A device or distribution build requires your own developer team and a bundle identifier you control. The Mac debug build uses a separate sandbox.
 
 Run these commands from the repository root on a Mac with Xcode selected.
 
@@ -42,10 +42,16 @@ xcodebuild -project apple/SamStream.xcodeproj -scheme SamStream-macOS -destinati
 xcodebuild -project apple/SamStream.xcodeproj -scheme SamStream-iOS -showdestinations
 ```
 
-For iOS, select one of the listed simulators in Xcode and run **Product → Test**. The [host tests](IntegrationTests/HostTests.swift) run inside each app. The [Swift tests](Tests/) cover the HTTP contract with fixtures, account state, playback, caption timing, progress and decoded video frames. Tests require no personal login. The Xcode project is checked in. After changing the file layout, regenerate it with XcodeGen from this directory using [project.yml](project.yml).
+For iOS, select one of the listed simulators in Xcode and run **Product → Test**. The [host tests](IntegrationTests/HostTests.swift) run inside each app. The [MKV host tests](IntegrationTests/MatroskaHostTests.swift) check real video output, embedded captions, pause, seek, resume, completion and opening the picker without playing. Set `TEST_RUNNER_SAMSTREAM_TEST_HTTPS=1` before `xcodebuild test` to exercise the same sample over HTTPS from this fork. The [Swift tests](Tests/) cover the HTTP contract with fixtures, account state, playback, caption timing, progress and decoded video frames. Tests require no personal login. The Xcode project is checked in. After changing the file layout, regenerate it with XcodeGen from this directory using [project.yml](project.yml).
+
+## Distribution builds
+
+Archive the intended scheme with your own team. For the pinned release, run `python3 apple/Tools/prepare-vlckit.py "/path/to/SamStream.app"` on the embedded distribution copy before final code signing. This adds [the framework privacy manifest](Config/VLCKit/PrivacyInfo.xcprivacy) and normalizes VideoLAN build paths. Sign the nested framework first, then the app with its original entitlements. For a direct Mac distribution, use Developer ID, hardened runtime, a secure timestamp, notarization and stapling. TestFlight builds are signed and exported separately.
 
 ## Source and credits
 
 SamStream is an independent fork of [AIOStreams](https://github.com/Viren070/AIOStreams) by Viren070 and contributors, distributed under the [GNU AGPL v3](../LICENSE). The client follows the [web Jellyfin implementation](../packages/web/src/lib/jellyfin/). See [upstream updates](UPSTREAM.md) to check and integrate new changes. Native app updates require a new build.
 
 The offline films use public-domain NASA visualizations with original edits, music and descriptive captions. See [sample credits and sources](DemoResources/NOTICE.md). NASA does not sponsor or endorse SamStream.
+
+The apps dynamically link [VLCKit](https://github.com/videolan/vlckit/tree/4.0.0-b1) under the [GNU LGPL 2.1 or later](ThirdParty/VLCKit-LGPL-2.1.txt). See [notices and rebuild instructions](ThirdParty/VLCKit-Notice.txt) for source revisions, packaging changes and how to relink against a modified library.

@@ -1,8 +1,8 @@
 # SamStream
 
-Native SwiftUI and AVKit apps for iPhone, iPhone Duo, iPad and Mac. SamStream connects directly to your existing AIOStreams profile. Try **Explore the demo** for offline playback with captions.
+Native SwiftUI and AVKit apps for iPhone, iPhone Duo, iPad and Mac. SamStream connects directly to your existing AIOStreams profile. Play HLS, MP4 and MKV with automatic subtitles. Choose **Explore the demo** to try it offline.
 
-**[Download for Mac](https://github.com/Samin12/SamStream/releases/download/samstream-v1.0.0/SamStream-1.0.0-macOS.zip)** · [Setup and Apple source](apple/README.md) · [Check for upstream updates](apple/UPSTREAM.md)
+**[Download for Mac](https://github.com/Samin12/SamStream/releases/download/samstream-v1.0.1/SamStream-1.0.1-macOS.zip)** · [Setup and Apple source](apple/README.md) · [Check for upstream updates](apple/UPSTREAM.md)
 
 <p align="center">
   <img src="apple/Screenshots/Mac.png" alt="SamStream on Mac with the Lightfall sample and Continue watching row" width="73%">

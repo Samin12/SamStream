@@ -10,6 +10,7 @@
 		0326ECB1963916B3917240DC /* Media.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04CD0FEA42A15D662107AF5F /* Media.swift */; };
 		042439C3D3BD6804CD0B4311 /* demo-mars-backdrop.jpg in Resources */ = {isa = PBXBuildFile; fileRef = E8B998E10D4FF3C1CCD85FCF /* demo-mars-backdrop.jpg */; };
 		066FFAA17C20A77A8B6AF319 /* demo-mars-poster.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 9C9230ECE1A031E07B94A938 /* demo-mars-poster.jpg */; };
+		07D5994CA7CE988768C8D9C6 /* VLCKit-Notice.txt in Resources */ = {isa = PBXBuildFile; fileRef = 0EF511801C4953201D43F495 /* VLCKit-Notice.txt */; };
 		090CC198442D7FCFF9D9DC1C /* SamStreamApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 228E4AE28BC712E4B42A9211 /* SamStreamApp.swift */; };
 		0A334B1776BCF6CE65D30517 /* Design.swift in Sources */ = {isa = PBXBuildFile; fileRef = 767002E8EC3291CEA7283CBA /* Design.swift */; };
 		122C0D87E3F25FE36EABA176 /* demo-night-hd.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = 0C4532787D359D78FCCEC025 /* demo-night-hd.mp4 */; };
@@ -28,8 +29,10 @@
 		233A1DA8CC5501D33FC3EF44 /* demo-mars-hd.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = DB642A8230C16F2045E694BB /* demo-mars-hd.mp4 */; };
 		24A7729CADD49447BBECF463 /* LibraryModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB4E4384E937446501009356 /* LibraryModel.swift */; };
 		26A882F96B9E460AB3519BDD /* demo-moon-poster.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 3F2F8CD00CEB8FBCEE9ACB47 /* demo-moon-poster.jpg */; };
+		26CFBCFC558983EECB836F0D /* MatroskaEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EC2D0AF602EA678767CC592 /* MatroskaEngine.swift */; };
 		2781F7C54D34B3AA0B7A9184 /* demo-mars-hd.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = DB642A8230C16F2045E694BB /* demo-mars-hd.mp4 */; };
 		2A665617A346D94DEDB2FBCE /* HostTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2CC66F0D790D531C779F3B1 /* HostTests.swift */; };
+		2B1DE092A1B6BF452054DA94 /* VLCKit in Frameworks */ = {isa = PBXBuildFile; productRef = 1D30743CA1101C254522D1C5 /* VLCKit */; };
 		2C88BED676602573C8E36654 /* demo-pole.vtt in Resources */ = {isa = PBXBuildFile; fileRef = 8342562A1BDE2C5F40825B04 /* demo-pole.vtt */; };
 		2CFD8D973656B8EF9AAE1728 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = D588B9BC7AA6B2E3622857EE /* PrivacyInfo.xcprivacy */; };
 		2DAA6FA2D6EB54A5698B7A1D /* BrowseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92162668199655FD51CEEC74 /* BrowseView.swift */; };
@@ -43,9 +46,13 @@
 		39CEB071C1EBDE15AF339ACF /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3164C7D9A1AF3FA64EC34B05 /* HomeView.swift */; };
 		3A48C7ADD8DB37BB3EE61553 /* demo-rising.vtt in Resources */ = {isa = PBXBuildFile; fileRef = 368C094E6C36116F1BFF6086 /* demo-rising.vtt */; };
 		3A6C589FBD6439C77919D8EB /* demo-night-poster.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 6F071355BEF3F4F5CAC24B52 /* demo-night-poster.jpg */; };
+		41001416FBE1E7B373662C3B /* VLCKit-LGPL-2.1.txt in Resources */ = {isa = PBXBuildFile; fileRef = 96E423DCB50AFB4812BDD129 /* VLCKit-LGPL-2.1.txt */; };
 		426F7CA1A89846A88C57258F /* demo-pole-sd.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = D1378013F61F8D81A09CFA2B /* demo-pole-sd.mp4 */; };
+		439852A84BDDD98D651F4FA2 /* VLCKit in Frameworks */ = {isa = PBXBuildFile; productRef = 57DEAFA8134C88DF8C985E11 /* VLCKit */; };
 		44737C4BAF0B5A7D5CE133BC /* demo-flare.vtt in Resources */ = {isa = PBXBuildFile; fileRef = 781B2E6BCAB6ADA416033FA4 /* demo-flare.vtt */; };
 		4916A073E71E9ACC52091D6C /* demo-disk-poster.jpg in Resources */ = {isa = PBXBuildFile; fileRef = FF289F9DC994B6AC51D5CFB3 /* demo-disk-poster.jpg */; };
+		4A267F8DB7D978CF3B5E3CE3 /* demo-moon-mkv.mkv in Resources */ = {isa = PBXBuildFile; fileRef = 430C8FC4910696CF3D902CB9 /* demo-moon-mkv.mkv */; };
+		4D56D96304CC338F4A607CA5 /* demo-rising-mkv.mkv in Resources */ = {isa = PBXBuildFile; fileRef = 43E6E306D8A00D1F78E50C9C /* demo-rising-mkv.mkv */; };
 		506EB2F673874A4DE8F06690 /* macOS.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 0518304A59ABE7B6890B8D6D /* macOS.xcassets */; };
 		520D887C5AF7F202C55B6212 /* demo-light-poster.jpg in Resources */ = {isa = PBXBuildFile; fileRef = DE618EDF72007B73CF12AAB0 /* demo-light-poster.jpg */; };
 		52B5DCB848C09BC3743DB9E5 /* LibraryShell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F7BE9BB1416A9634F6641BF /* LibraryShell.swift */; };
@@ -53,29 +60,38 @@
 		54042462D51E26DF2EC49508 /* WelcomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C028D03A0EBA7FC6FA34D01C /* WelcomeView.swift */; };
 		552E4D3F4916578E139CE6BF /* demo-disk-poster.jpg in Resources */ = {isa = PBXBuildFile; fileRef = FF289F9DC994B6AC51D5CFB3 /* demo-disk-poster.jpg */; };
 		565F230788E96B4B82E13DDD /* demo-flare-backdrop.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 93BDB9896A0F83509AF0B098 /* demo-flare-backdrop.jpg */; };
+		5791C2E27A9694D210B75C6D /* MatroskaHostTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEC40FBDDCD37C2AA2668EFD /* MatroskaHostTests.swift */; };
+		593C585C5999D9824D4767E0 /* MatroskaControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECEEBF0CA8A0784B05FB550A /* MatroskaControls.swift */; };
 		5E991F4D710ED3D3AE2025A3 /* NextEpisode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93298BAC2467C29B49BF1541 /* NextEpisode.swift */; };
 		6258BBE74C7EA881C605451F /* BrowseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92162668199655FD51CEEC74 /* BrowseView.swift */; };
 		62A780D2A1508AD01F0C6331 /* demo-pole-sd.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = D1378013F61F8D81A09CFA2B /* demo-pole-sd.mp4 */; };
 		63CA25592E92F4D71B176AE5 /* AccountView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B849DC66AFB81D0B228DC16B /* AccountView.swift */; };
+		6750C53F03AF9DCC5D21D88F /* demo-rising-mkv.mkv in Resources */ = {isa = PBXBuildFile; fileRef = 43E6E306D8A00D1F78E50C9C /* demo-rising-mkv.mkv */; };
 		6813EC24EBBEBDEEAB5A3C0D /* JellyfinClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75A8496E14878EB138C06E15 /* JellyfinClient.swift */; };
 		6946317A24B18783B59037A4 /* demo-disk-hd.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = 3408FBDF43BAD7B1E33CA2E6 /* demo-disk-hd.mp4 */; };
 		6B2E67B3ED4971047AF99442 /* demo-night-poster.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 6F071355BEF3F4F5CAC24B52 /* demo-night-poster.jpg */; };
 		6C1705BB881C4F2B3313D4CB /* Account.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A6F3C2E2C25AE8120EC27D1 /* Account.swift */; };
 		6C8B4C66BA5CDF5380644515 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3164C7D9A1AF3FA64EC34B05 /* HomeView.swift */; };
 		6F95535F07C55D730CBAB9F8 /* demo-night-hd.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = 0C4532787D359D78FCCEC025 /* demo-night-hd.mp4 */; };
+		7049683E4D12E2DBE545DAC6 /* demo-moon-mkv.mkv in Resources */ = {isa = PBXBuildFile; fileRef = 430C8FC4910696CF3D902CB9 /* demo-moon-mkv.mkv */; };
+		756FEEBBD5DFA8492725A1B6 /* MatroskaControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECEEBF0CA8A0784B05FB550A /* MatroskaControls.swift */; };
+		76B40961D74310B4A49ABED0 /* MatroskaHostTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEC40FBDDCD37C2AA2668EFD /* MatroskaHostTests.swift */; };
 		77D7475C9A5E3D588073B8F7 /* demo-disk-backdrop.jpg in Resources */ = {isa = PBXBuildFile; fileRef = EE1BC3166344C5159D3D76DF /* demo-disk-backdrop.jpg */; };
 		797A27564FB05644E9749111 /* demo-moon-poster.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 3F2F8CD00CEB8FBCEE9ACB47 /* demo-moon-poster.jpg */; };
 		7D1E65D407EB12B7E09FBCB2 /* NextEpisode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93298BAC2467C29B49BF1541 /* NextEpisode.swift */; };
+		7D4D88548D5D0DD9B511FE02 /* VLCKit in Frameworks */ = {isa = PBXBuildFile; productRef = 6FC7C5593BE4ABCAF4A4C9DA /* VLCKit */; };
 		830C4400DC830F6B6DF6543B /* ServerAddress.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09B73D349B8C1AEC711A5157 /* ServerAddress.swift */; };
 		83FB98850CFE450D43110BA6 /* demo-light-backdrop.jpg in Resources */ = {isa = PBXBuildFile; fileRef = D5E62A168F418E5FCCFC532F /* demo-light-backdrop.jpg */; };
 		84D9AF185C9E6221A0F40207 /* demo-mars.vtt in Resources */ = {isa = PBXBuildFile; fileRef = DF10B789B48CE0414AE89FD1 /* demo-mars.vtt */; };
 		85AE21FC8449C9ADC654482F /* demo-disk-hd.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = 3408FBDF43BAD7B1E33CA2E6 /* demo-disk-hd.mp4 */; };
 		85DA60939159AB6E49CD14F7 /* demo-light-backdrop.jpg in Resources */ = {isa = PBXBuildFile; fileRef = D5E62A168F418E5FCCFC532F /* demo-light-backdrop.jpg */; };
 		87482C166608FF2FF1DF743D /* demo-worlds-backdrop.jpg in Resources */ = {isa = PBXBuildFile; fileRef = B88C7074B011FE82B3966FFB /* demo-worlds-backdrop.jpg */; };
+		88A51B964584B8B0124FA214 /* VLCKit-LGPL-2.1.txt in Resources */ = {isa = PBXBuildFile; fileRef = 96E423DCB50AFB4812BDD129 /* VLCKit-LGPL-2.1.txt */; };
 		88F64F5212959D6035F0FF21 /* ServerAddress.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09B73D349B8C1AEC711A5157 /* ServerAddress.swift */; };
 		8A69933A0D0AA242A8CBA5E4 /* demo-rising-sd.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = E90F5CBDB738C70B83AC37F9 /* demo-rising-sd.mp4 */; };
 		8AC6955C42ED8355C858D90E /* WelcomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C028D03A0EBA7FC6FA34D01C /* WelcomeView.swift */; };
 		8B709EC0CC015F473BE60837 /* demo-worlds-poster.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 602AAC6916B0D63710B7C17C /* demo-worlds-poster.jpg */; };
+		8C50C0F034F1740C04143B12 /* VLCKit in Frameworks */ = {isa = PBXBuildFile; productRef = 29809C68AFEC4602DC631018 /* VLCKit */; };
 		8E606B0BD2FCAAAF5B20E1F6 /* demo-lunar-backdrop.jpg in Resources */ = {isa = PBXBuildFile; fileRef = BA55673E92AD20DCE81E89CB /* demo-lunar-backdrop.jpg */; };
 		8EDF54D18ED519DF38128758 /* demo-pole-backdrop.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 69851666196DE81CAFE6CE68 /* demo-pole-backdrop.jpg */; };
 		8FC6DB4AB9605F6F978F2851 /* PlaybackController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8B9B89DD25BACDC6D9C9BFA /* PlaybackController.swift */; };
@@ -102,6 +118,7 @@
 		B789758160DBD443F62B480F /* demo-rising-backdrop.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 3C1B56F4606586671543CF5F /* demo-rising-backdrop.jpg */; };
 		B90718BAF6F2189CE62AFC20 /* demo-night-backdrop.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 567EEAB72257D5330180DE0A /* demo-night-backdrop.jpg */; };
 		B9DAEAFA73377B5AC595B471 /* demo-lunar-backdrop.jpg in Resources */ = {isa = PBXBuildFile; fileRef = BA55673E92AD20DCE81E89CB /* demo-lunar-backdrop.jpg */; };
+		BA7F9CE852FEA8BCBE6555A4 /* VLCKit-Notice.txt in Resources */ = {isa = PBXBuildFile; fileRef = 0EF511801C4953201D43F495 /* VLCKit-Notice.txt */; };
 		BAEF849B6C8989F01A058E1F /* SessionVault.swift in Sources */ = {isa = PBXBuildFile; fileRef = 491A110BCB51D9B62CEC22DD /* SessionVault.swift */; };
 		C0689781169EFFED0903D2E4 /* demo-moon.vtt in Resources */ = {isa = PBXBuildFile; fileRef = C24BAD26C23019906020FF3F /* demo-moon.vtt */; };
 		C2571AB911B67C450009146F /* TitleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3ECDA602A1C1D0957CCE2C77 /* TitleView.swift */; };
@@ -122,6 +139,7 @@
 		D2ED184EF220C11B41CF8492 /* HostTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2CC66F0D790D531C779F3B1 /* HostTests.swift */; };
 		D3E2731F057F4295729FAABE /* demo-moon.vtt in Resources */ = {isa = PBXBuildFile; fileRef = C24BAD26C23019906020FF3F /* demo-moon.vtt */; };
 		D51130F1FAD71C316735CE87 /* demo-disk.vtt in Resources */ = {isa = PBXBuildFile; fileRef = 6AA923438510ED4794F09C67 /* demo-disk.vtt */; };
+		D7383550767770AD11522361 /* MatroskaEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7EC2D0AF602EA678767CC592 /* MatroskaEngine.swift */; };
 		DA10E547B1982EA1C3C01CD7 /* demo-mars-sd.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = 18FA14054292902DDA6786BC /* demo-mars-sd.mp4 */; };
 		DBA390078D8CBE5ECFE400A0 /* demo-lunar-poster.jpg in Resources */ = {isa = PBXBuildFile; fileRef = CB8BD18EFC90223D542B4ACA /* demo-lunar-poster.jpg */; };
 		DBB57490E6B87E83DE3BA834 /* demo-flare.vtt in Resources */ = {isa = PBXBuildFile; fileRef = 781B2E6BCAB6ADA416033FA4 /* demo-flare.vtt */; };
@@ -178,6 +196,7 @@
 		0A6F3C2E2C25AE8120EC27D1 /* Account.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Account.swift; sourceTree = "<group>"; };
 		0C4532787D359D78FCCEC025 /* demo-night-hd.mp4 */ = {isa = PBXFileReference; path = "demo-night-hd.mp4"; sourceTree = "<group>"; };
 		0E8519B17296A954AC1EDBE9 /* PlayerScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerScreen.swift; sourceTree = "<group>"; };
+		0EF511801C4953201D43F495 /* VLCKit-Notice.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "VLCKit-Notice.txt"; sourceTree = "<group>"; };
 		0F7BE9BB1416A9634F6641BF /* LibraryShell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryShell.swift; sourceTree = "<group>"; };
 		12A421A85B6892980E7F498D /* demo-pole-poster.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "demo-pole-poster.jpg"; sourceTree = "<group>"; };
 		18FA14054292902DDA6786BC /* demo-mars-sd.mp4 */ = {isa = PBXFileReference; path = "demo-mars-sd.mp4"; sourceTree = "<group>"; };
@@ -192,6 +211,8 @@
 		3E28640D62AC0AAD241F4F40 /* CaptionChoice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptionChoice.swift; sourceTree = "<group>"; };
 		3ECDA602A1C1D0957CCE2C77 /* TitleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TitleView.swift; sourceTree = "<group>"; };
 		3F2F8CD00CEB8FBCEE9ACB47 /* demo-moon-poster.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "demo-moon-poster.jpg"; sourceTree = "<group>"; };
+		430C8FC4910696CF3D902CB9 /* demo-moon-mkv.mkv */ = {isa = PBXFileReference; path = "demo-moon-mkv.mkv"; sourceTree = "<group>"; };
+		43E6E306D8A00D1F78E50C9C /* demo-rising-mkv.mkv */ = {isa = PBXFileReference; path = "demo-rising-mkv.mkv"; sourceTree = "<group>"; };
 		491A110BCB51D9B62CEC22DD /* SessionVault.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionVault.swift; sourceTree = "<group>"; };
 		4B0F296D4BF742F571B3CCE0 /* demo-disk-sd.mp4 */ = {isa = PBXFileReference; path = "demo-disk-sd.mp4"; sourceTree = "<group>"; };
 		4B4EAA70B6A4702A1BEEF90A /* demo-pole-hd.mp4 */ = {isa = PBXFileReference; path = "demo-pole-hd.mp4"; sourceTree = "<group>"; };
@@ -211,6 +232,7 @@
 		767002E8EC3291CEA7283CBA /* Design.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Design.swift; sourceTree = "<group>"; };
 		781B2E6BCAB6ADA416033FA4 /* demo-flare.vtt */ = {isa = PBXFileReference; path = "demo-flare.vtt"; sourceTree = "<group>"; };
 		7A9B9B244AFD9B713F0608DF /* demo-moon-hd.mp4 */ = {isa = PBXFileReference; path = "demo-moon-hd.mp4"; sourceTree = "<group>"; };
+		7EC2D0AF602EA678767CC592 /* MatroskaEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatroskaEngine.swift; sourceTree = "<group>"; };
 		80BAB49F324140EE9A19EF8A /* JellyfinLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JellyfinLibrary.swift; sourceTree = "<group>"; };
 		8342562A1BDE2C5F40825B04 /* demo-pole.vtt */ = {isa = PBXFileReference; path = "demo-pole.vtt"; sourceTree = "<group>"; };
 		863B0C56B3F74569496001D5 /* demo-night.vtt */ = {isa = PBXFileReference; path = "demo-night.vtt"; sourceTree = "<group>"; };
@@ -220,6 +242,7 @@
 		93298BAC2467C29B49BF1541 /* NextEpisode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NextEpisode.swift; sourceTree = "<group>"; };
 		93BDB9896A0F83509AF0B098 /* demo-flare-backdrop.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "demo-flare-backdrop.jpg"; sourceTree = "<group>"; };
 		95CBCF45C9869E1507AD3403 /* SubtitleTimeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubtitleTimeline.swift; sourceTree = "<group>"; };
+		96E423DCB50AFB4812BDD129 /* VLCKit-LGPL-2.1.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "VLCKit-LGPL-2.1.txt"; sourceTree = "<group>"; };
 		9C9230ECE1A031E07B94A938 /* demo-mars-poster.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "demo-mars-poster.jpg"; sourceTree = "<group>"; };
 		A3328FB437299491AF8B9527 /* LICENSE */ = {isa = PBXFileReference; path = LICENSE; sourceTree = "<group>"; };
 		A935DEAC9D6D428203B8AF78 /* demo-moon-backdrop.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "demo-moon-backdrop.jpg"; sourceTree = "<group>"; };
@@ -242,13 +265,50 @@
 		E6FEB35B2CBB57E510B757A3 /* demo-rising-hd.mp4 */ = {isa = PBXFileReference; path = "demo-rising-hd.mp4"; sourceTree = "<group>"; };
 		E8B998E10D4FF3C1CCD85FCF /* demo-mars-backdrop.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "demo-mars-backdrop.jpg"; sourceTree = "<group>"; };
 		E90F5CBDB738C70B83AC37F9 /* demo-rising-sd.mp4 */ = {isa = PBXFileReference; path = "demo-rising-sd.mp4"; sourceTree = "<group>"; };
+		ECEEBF0CA8A0784B05FB550A /* MatroskaControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatroskaControls.swift; sourceTree = "<group>"; };
 		EE1BC3166344C5159D3D76DF /* demo-disk-backdrop.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "demo-disk-backdrop.jpg"; sourceTree = "<group>"; };
+		EEC40FBDDCD37C2AA2668EFD /* MatroskaHostTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatroskaHostTests.swift; sourceTree = "<group>"; };
 		EF907A936256734BF0D808BF /* JellyfinPlayback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JellyfinPlayback.swift; sourceTree = "<group>"; };
 		F2CC66F0D790D531C779F3B1 /* HostTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostTests.swift; sourceTree = "<group>"; };
 		F597FE007CCD48C7F3DB64C6 /* SamStream-iOS-Tests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = "SamStream-iOS-Tests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 		FB74C1ACBA9DE711569FB8F9 /* DemoCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoCatalog.swift; sourceTree = "<group>"; };
 		FF289F9DC994B6AC51D5CFB3 /* demo-disk-poster.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "demo-disk-poster.jpg"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		1BD5AB604E31071EF15366A8 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8C50C0F034F1740C04143B12 /* VLCKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7A3FD717B746545C44A65C08 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				439852A84BDDD98D651F4FA2 /* VLCKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B25503AEA77669C6171CC80F /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2B1DE092A1B6BF452054DA94 /* VLCKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BA6932044D9D0A39BCDC2688 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7D4D88548D5D0DD9B511FE02 /* VLCKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		15FC47BDBCFF8FBC5A251AE3 /* Products */ = {
@@ -292,6 +352,7 @@
 				767002E8EC3291CEA7283CBA /* Design.swift */,
 				3164C7D9A1AF3FA64EC34B05 /* HomeView.swift */,
 				0F7BE9BB1416A9634F6641BF /* LibraryShell.swift */,
+				ECEEBF0CA8A0784B05FB550A /* MatroskaControls.swift */,
 				670058B51A3219DFBD05BED1 /* MediaComponents.swift */,
 				3ECDA602A1C1D0957CCE2C77 /* TitleView.swift */,
 				C028D03A0EBA7FC6FA34D01C /* WelcomeView.swift */,
@@ -299,10 +360,20 @@
 			path = Views;
 			sourceTree = "<group>";
 		};
+		39E4437171ADCBF17BA82EEB /* ThirdParty */ = {
+			isa = PBXGroup;
+			children = (
+				96E423DCB50AFB4812BDD129 /* VLCKit-LGPL-2.1.txt */,
+				0EF511801C4953201D43F495 /* VLCKit-Notice.txt */,
+			);
+			path = ThirdParty;
+			sourceTree = "<group>";
+		};
 		61964B5C381F209E07EF360F /* IntegrationTests */ = {
 			isa = PBXGroup;
 			children = (
 				F2CC66F0D790D531C779F3B1 /* HostTests.swift */,
+				EEC40FBDDCD37C2AA2668EFD /* MatroskaHostTests.swift */,
 			);
 			path = IntegrationTests;
 			sourceTree = "<group>";
@@ -366,6 +437,7 @@
 				DF10B789B48CE0414AE89FD1 /* demo-mars.vtt */,
 				A935DEAC9D6D428203B8AF78 /* demo-moon-backdrop.jpg */,
 				7A9B9B244AFD9B713F0608DF /* demo-moon-hd.mp4 */,
+				430C8FC4910696CF3D902CB9 /* demo-moon-mkv.mkv */,
 				3F2F8CD00CEB8FBCEE9ACB47 /* demo-moon-poster.jpg */,
 				8ED804B3638B2E3A2C98086D /* demo-moon-sd.mp4 */,
 				C24BAD26C23019906020FF3F /* demo-moon.vtt */,
@@ -381,6 +453,7 @@
 				8342562A1BDE2C5F40825B04 /* demo-pole.vtt */,
 				3C1B56F4606586671543CF5F /* demo-rising-backdrop.jpg */,
 				E6FEB35B2CBB57E510B757A3 /* demo-rising-hd.mp4 */,
+				43E6E306D8A00D1F78E50C9C /* demo-rising-mkv.mkv */,
 				1D62C0E9D7E1147AEB971BEB /* demo-rising-poster.jpg */,
 				E90F5CBDB738C70B83AC37F9 /* demo-rising-sd.mp4 */,
 				368C094E6C36116F1BFF6086 /* demo-rising.vtt */,
@@ -405,6 +478,7 @@
 			isa = PBXGroup;
 			children = (
 				3E28640D62AC0AAD241F4F40 /* CaptionChoice.swift */,
+				7EC2D0AF602EA678767CC592 /* MatroskaEngine.swift */,
 				B8B9B89DD25BACDC6D9C9BFA /* PlaybackController.swift */,
 				0E8519B17296A954AC1EDBE9 /* PlayerScreen.swift */,
 				95CBCF45C9869E1507AD3403 /* SubtitleTimeline.swift */,
@@ -431,6 +505,7 @@
 				61964B5C381F209E07EF360F /* IntegrationTests */,
 				A160E2E8A9E6F4B07F4397C1 /* SamStream */,
 				2D4C3A57E1A4B3FAD8539160 /* Sources */,
+				39E4437171ADCBF17BA82EEB /* ThirdParty */,
 				15FC47BDBCFF8FBC5A251AE3 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -456,6 +531,7 @@
 			buildPhases = (
 				6B4B014DDA8D5F234B9FC5A5 /* Sources */,
 				0F12CDC73CD7B4188B654C20 /* Resources */,
+				7A3FD717B746545C44A65C08 /* Frameworks */,
 			);
 			buildRules = (
 			);
@@ -463,6 +539,7 @@
 			);
 			name = "SamStream-iOS";
 			packageProductDependencies = (
+				57DEAFA8134C88DF8C985E11 /* VLCKit */,
 			);
 			productName = "SamStream-iOS";
 			productReference = 6B7CDC2682DB01A704663110 /* SamStream-iOS.app */;
@@ -473,6 +550,7 @@
 			buildConfigurationList = 286778C740C156F139E3BAFA /* Build configuration list for PBXNativeTarget "SamStream-iOS-Tests" */;
 			buildPhases = (
 				39A69B8AA07459DE67ACC99E /* Sources */,
+				1BD5AB604E31071EF15366A8 /* Frameworks */,
 			);
 			buildRules = (
 			);
@@ -481,6 +559,7 @@
 			);
 			name = "SamStream-iOS-Tests";
 			packageProductDependencies = (
+				29809C68AFEC4602DC631018 /* VLCKit */,
 			);
 			productName = "SamStream-iOS-Tests";
 			productReference = F597FE007CCD48C7F3DB64C6 /* SamStream-iOS-Tests.xctest */;
@@ -491,6 +570,7 @@
 			buildConfigurationList = 4A85EE8E03972F25B7E18BFC /* Build configuration list for PBXNativeTarget "SamStream-macOS-Tests" */;
 			buildPhases = (
 				426C7AE5D7A736A9E36657B3 /* Sources */,
+				BA6932044D9D0A39BCDC2688 /* Frameworks */,
 			);
 			buildRules = (
 			);
@@ -499,6 +579,7 @@
 			);
 			name = "SamStream-macOS-Tests";
 			packageProductDependencies = (
+				6FC7C5593BE4ABCAF4A4C9DA /* VLCKit */,
 			);
 			productName = "SamStream-macOS-Tests";
 			productReference = 64169D5EFF192287F78C64AA /* SamStream-macOS-Tests.xctest */;
@@ -510,6 +591,7 @@
 			buildPhases = (
 				F588AC732F1B400B3BDD5995 /* Sources */,
 				17411B399393B4D1193CE775 /* Resources */,
+				B25503AEA77669C6171CC80F /* Frameworks */,
 			);
 			buildRules = (
 			);
@@ -517,6 +599,7 @@
 			);
 			name = "SamStream-macOS";
 			packageProductDependencies = (
+				1D30743CA1101C254522D1C5 /* VLCKit */,
 			);
 			productName = "SamStream-macOS";
 			productReference = 22D73B6109C7B28789755EFF /* SamStream-macOS.app */;
@@ -551,6 +634,9 @@
 			);
 			mainGroup = F8DC2B2AD58B852B17EF06A0;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				AD57FBB9AFC353B9FBB1A9E8 /* XCRemoteSwiftPackageReference "vlckit" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 15FC47BDBCFF8FBC5A251AE3 /* Products */;
 			projectDirPath = "";
@@ -573,6 +659,8 @@
 				23353FD011E2A682C33C695E /* Media.xcassets in Resources */,
 				3591B9A7632DFE3BC712732D /* NOTICE.md in Resources */,
 				C8FE6C5DE932983CA5818EB0 /* PrivacyInfo.xcprivacy in Resources */,
+				88A51B964584B8B0124FA214 /* VLCKit-LGPL-2.1.txt in Resources */,
+				07D5994CA7CE988768C8D9C6 /* VLCKit-Notice.txt in Resources */,
 				A85B2CA25346EE16AFC6EC4D /* demo-disk-backdrop.jpg in Resources */,
 				85AE21FC8449C9ADC654482F /* demo-disk-hd.mp4 in Resources */,
 				4916A073E71E9ACC52091D6C /* demo-disk-poster.jpg in Resources */,
@@ -594,6 +682,7 @@
 				53F2786E9F76A46001340E2A /* demo-mars.vtt in Resources */,
 				B4CA0C0416D167C2BC01FEE3 /* demo-moon-backdrop.jpg in Resources */,
 				F030079C20899419C5C60173 /* demo-moon-hd.mp4 in Resources */,
+				7049683E4D12E2DBE545DAC6 /* demo-moon-mkv.mkv in Resources */,
 				26A882F96B9E460AB3519BDD /* demo-moon-poster.jpg in Resources */,
 				F11F4D22E796CB93390C824A /* demo-moon-sd.mp4 in Resources */,
 				D3E2731F057F4295729FAABE /* demo-moon.vtt in Resources */,
@@ -609,6 +698,7 @@
 				18770F04412EDEAB21006446 /* demo-pole.vtt in Resources */,
 				FEC56A48F9209E52C487F57F /* demo-rising-backdrop.jpg in Resources */,
 				F9A586201786545EB3486809 /* demo-rising-hd.mp4 in Resources */,
+				4D56D96304CC338F4A607CA5 /* demo-rising-mkv.mkv in Resources */,
 				19014F2743552CDA82212AED /* demo-rising-poster.jpg in Resources */,
 				330FA092282BDEB721D32D61 /* demo-rising-sd.mp4 in Resources */,
 				3A48C7ADD8DB37BB3EE61553 /* demo-rising.vtt in Resources */,
@@ -626,6 +716,8 @@
 				FC31F93A1AECF4E14B9084A0 /* Media.xcassets in Resources */,
 				B43D81B663DC1E53E5F42942 /* NOTICE.md in Resources */,
 				2CFD8D973656B8EF9AAE1728 /* PrivacyInfo.xcprivacy in Resources */,
+				41001416FBE1E7B373662C3B /* VLCKit-LGPL-2.1.txt in Resources */,
+				BA7F9CE852FEA8BCBE6555A4 /* VLCKit-Notice.txt in Resources */,
 				77D7475C9A5E3D588073B8F7 /* demo-disk-backdrop.jpg in Resources */,
 				6946317A24B18783B59037A4 /* demo-disk-hd.mp4 in Resources */,
 				552E4D3F4916578E139CE6BF /* demo-disk-poster.jpg in Resources */,
@@ -647,6 +739,7 @@
 				84D9AF185C9E6221A0F40207 /* demo-mars.vtt in Resources */,
 				CE476DF152AB42FA77DABA5C /* demo-moon-backdrop.jpg in Resources */,
 				D29D2AA76C475CADE379224F /* demo-moon-hd.mp4 in Resources */,
+				4A267F8DB7D978CF3B5E3CE3 /* demo-moon-mkv.mkv in Resources */,
 				797A27564FB05644E9749111 /* demo-moon-poster.jpg in Resources */,
 				ABFA012655CB041B83A547B3 /* demo-moon-sd.mp4 in Resources */,
 				C0689781169EFFED0903D2E4 /* demo-moon.vtt in Resources */,
@@ -662,6 +755,7 @@
 				2C88BED676602573C8E36654 /* demo-pole.vtt in Resources */,
 				B789758160DBD443F62B480F /* demo-rising-backdrop.jpg in Resources */,
 				FAED96316D35DD792A55A718 /* demo-rising-hd.mp4 in Resources */,
+				6750C53F03AF9DCC5D21D88F /* demo-rising-mkv.mkv in Resources */,
 				DD7FCDD931D3C55CF27DD2DC /* demo-rising-poster.jpg in Resources */,
 				8A69933A0D0AA242A8CBA5E4 /* demo-rising-sd.mp4 in Resources */,
 				3029AA1EEFE0DE697607186C /* demo-rising.vtt in Resources */,
@@ -679,6 +773,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				D2ED184EF220C11B41CF8492 /* HostTests.swift in Sources */,
+				76B40961D74310B4A49ABED0 /* MatroskaHostTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -687,6 +782,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				2A665617A346D94DEDB2FBCE /* HostTests.swift in Sources */,
+				5791C2E27A9694D210B75C6D /* MatroskaHostTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -707,6 +803,8 @@
 				136F4A7669B434234A5073A6 /* JellyfinPlayback.swift in Sources */,
 				C3AF3CCA7DB08B10D1DE6524 /* LibraryModel.swift in Sources */,
 				52B5DCB848C09BC3743DB9E5 /* LibraryShell.swift in Sources */,
+				756FEEBBD5DFA8492725A1B6 /* MatroskaControls.swift in Sources */,
+				D7383550767770AD11522361 /* MatroskaEngine.swift in Sources */,
 				1A3FD13602B6EB059D0EA912 /* Media.swift in Sources */,
 				9D09BE09DA6E6EE0C3FB7109 /* MediaComponents.swift in Sources */,
 				7D1E65D407EB12B7E09FBCB2 /* NextEpisode.swift in Sources */,
@@ -739,6 +837,8 @@
 				97B085D422215BB1CE4B4B1B /* JellyfinPlayback.swift in Sources */,
 				24A7729CADD49447BBECF463 /* LibraryModel.swift in Sources */,
 				F0605F50CF84095707DEEE27 /* LibraryShell.swift in Sources */,
+				593C585C5999D9824D4767E0 /* MatroskaControls.swift in Sources */,
+				26CFBCFC558983EECB836F0D /* MatroskaEngine.swift in Sources */,
 				0326ECB1963916B3917240DC /* Media.swift in Sources */,
 				1705AA20A6AAFF0D48FB9D78 /* MediaComponents.swift in Sources */,
 				5E991F4D710ED3D3AE2025A3 /* NextEpisode.swift in Sources */,
@@ -902,7 +1002,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
@@ -920,7 +1020,7 @@
 				GENERATE_INFOPLIST_FILE = NO;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 1.0.0;
+				MARKETING_VERSION = 1.0.1;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				OTHER_LDFLAGS = "$(inherited) -Wl,-needed_framework,AVKit";
@@ -988,7 +1088,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_PREVIEWS = YES;
@@ -1012,7 +1112,7 @@
 				GENERATE_INFOPLIST_FILE = NO;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 1.0.0;
+				MARKETING_VERSION = 1.0.1;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -1117,6 +1217,40 @@
 			defaultConfigurationName = Debug;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		AD57FBB9AFC353B9FBB1A9E8 /* XCRemoteSwiftPackageReference "vlckit" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/videolan/vlckit.git";
+			requirement = {
+				kind = revision;
+				revision = 56354b86dcb3a2d0900f9d70fb9a5f725211260d;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		1D30743CA1101C254522D1C5 /* VLCKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AD57FBB9AFC353B9FBB1A9E8 /* XCRemoteSwiftPackageReference "vlckit" */;
+			productName = VLCKit;
+		};
+		29809C68AFEC4602DC631018 /* VLCKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AD57FBB9AFC353B9FBB1A9E8 /* XCRemoteSwiftPackageReference "vlckit" */;
+			productName = VLCKit;
+		};
+		57DEAFA8134C88DF8C985E11 /* VLCKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AD57FBB9AFC353B9FBB1A9E8 /* XCRemoteSwiftPackageReference "vlckit" */;
+			productName = VLCKit;
+		};
+		6FC7C5593BE4ABCAF4A4C9DA /* VLCKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AD57FBB9AFC353B9FBB1A9E8 /* XCRemoteSwiftPackageReference "vlckit" */;
+			productName = VLCKit;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 9EE66DC70AE704444DFBE116 /* Project object */;
 }

@@ -120,23 +120,32 @@ actor DemoService: MediaService {
     }
 
     func versions(itemID: String, refresh: Bool) throws -> [MediaVersion] {
-        guard catalog.clips[itemID] != nil else { throw ServiceError.noStream }
-        return [
+        guard let clip = catalog.clips[itemID] else { throw ServiceError.noStream }
+        var choices = [
             MediaVersion(id: "hd", name: "High definition", detail: "H.264 · Stereo · Offline",
                          container: "mp4", quality: "720p", recommended: true),
             MediaVersion(id: "sd", name: "Standard definition", detail: "H.264 · Mono · Offline",
                          container: "mp4", quality: "360p")
         ]
+        if let detail = clip.matroskaDetail {
+            choices.append(MediaVersion(id: "mkv", name: "Matroska (MKV)", detail: detail,
+                                        container: "mkv", quality: "720p"))
+        }
+        return choices
     }
 
     func resolve(itemID: String, versionID: String) throws -> ResolvedStream {
-        guard let clip = catalog.clips[itemID], ["hd", "sd"].contains(versionID),
-              let video = DemoCatalog.file(clip.id + "-" + versionID, "mp4") else {
+        guard let clip = catalog.clips[itemID],
+              let version = try versions(itemID: itemID, refresh: false).first(where: { $0.id == versionID }),
+              let container = version.container,
+              let video = DemoCatalog.file(clip.id + "-" + version.id, container) else {
             throw ServiceError.noStream
         }
-        let tracks = DemoCatalog.file(clip.id, "vtt").map {
-            [SubtitleTrack(id: clip.id, name: "English · Descriptive", url: $0, format: "vtt", language: "en")]
-        } ?? []
+        // MKV samples exercise the player's embedded track discovery exclusively.
+        var tracks: [SubtitleTrack] = []
+        if container == "mp4", let url = DemoCatalog.file(clip.id, "vtt") {
+            tracks.append(SubtitleTrack(id: clip.id, name: "English · Descriptive", url: url, format: "vtt", language: "en"))
+        }
         return ResolvedStream(url: video, sourceID: versionID, playSessionID: UUID().uuidString,
                               subtitles: tracks, duration: clip.seconds)
     }

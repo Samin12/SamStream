@@ -6,13 +6,18 @@ options:
     macOS: "15.0"
   createIntermediateGroups: true
   generateEmptyDirectories: false
+packages:
+  VLCKit:
+    url: https://github.com/videolan/vlckit.git
+    # VideoLAN 4.0.0-b1. Pin the exact revision and its XCFramework checksum.
+    revision: 56354b86dcb3a2d0900f9d70fb9a5f725211260d
 settings:
   base:
     SWIFT_VERSION: "5.0"
     SWIFT_STRICT_CONCURRENCY: complete
     PRODUCT_BUNDLE_IDENTIFIER: com.saminyasar.samstream
-    MARKETING_VERSION: "1.0.0"
-    CURRENT_PROJECT_VERSION: 1
+    MARKETING_VERSION: "1.0.1"
+    CURRENT_PROJECT_VERSION: 2
     CODE_SIGN_STYLE: Automatic
     ENABLE_USER_SCRIPT_SANDBOXING: YES
     ENABLE_PREVIEWS: YES
@@ -27,10 +32,14 @@ settings:
 targetTemplates:
   Client:
     type: application
+    dependencies:
+      - package: VLCKit
     sources:
       - path: Sources
       - path: Assets/Media.xcassets
       - path: DemoResources
+        buildPhase: resources
+      - path: ThirdParty
         buildPhase: resources
       - path: Config/PrivacyInfo.xcprivacy
         buildPhase: resources
@@ -116,6 +125,8 @@ targets:
         TARGETED_DEVICE_FAMILY: "1,2"
     dependencies:
       - target: SamStream-iOS
+      - package: VLCKit
+        embed: false
   SamStream-macOS-Tests:
     type: bundle.unit-test
     platform: macOS
@@ -128,6 +139,8 @@ targets:
         BUNDLE_LOADER: "$(TEST_HOST)"
     dependencies:
       - target: SamStream-macOS
+      - package: VLCKit
+        embed: false
 schemes:
   SamStream-iOS:
     build:

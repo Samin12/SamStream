@@ -160,6 +160,18 @@ struct AboutSheet: View {
                     DisclosureGroup("GNU AGPL v3") {
                         document("LICENSE", nil)
                     }
+                    Divider()
+                    Text("Acknowledgments").font(.title3.bold())
+                    Text("SamStream includes VideoLAN’s VLCKit 4.0.0-b1 for media playback under the GNU LGPL v2.1 or later.")
+                        .fixedSize(horizontal: false, vertical: true)
+                    Link("VLCKit source code", destination: URL(string: "https://github.com/videolan/vlckit/tree/4.0.0-b1")!)
+                    Link("libVLC source code", destination: URL(string: "https://github.com/videolan/vlc/tree/cecd7211ecbce4b76bfe2668c3789be6413a48dd")!)
+                    DisclosureGroup("VLCKit credits & relinking") {
+                        document("VLCKit-Notice", "txt")
+                    }
+                    DisclosureGroup("GNU LGPL v2.1") {
+                        document("VLCKit-LGPL-2.1", "txt")
+                    }
                 }.padding(24).frame(maxWidth: 590, alignment: .leading)
             }.background(Film.ink)
             .navigationTitle("About").inlineTitle()

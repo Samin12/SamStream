@@ -10,6 +10,7 @@ struct DemoCatalog: Sendable {
         var subject: String
         var seconds: Double
         var summary: String
+        var matroskaDetail: String? = nil
 
         var movie: MediaItem {
             MediaItem(
@@ -52,7 +53,8 @@ struct DemoCatalog: Sendable {
         )
         let moon = Short(
             id: "moon", title: "Earthbound", subject: "Spaceflight", seconds: 30,
-            summary: "Fly over the Moon’s far side, slip under its south pole and follow a tiny blue dot home."
+            summary: "Fly over the Moon’s far side, slip under its south pole and follow a tiny blue dot home.",
+            matroskaDetail: "H.264 · AAC · English SRT and ASS"
         )
         let night = Short(
             id: "night", title: "Night Atlas", subject: "Earth", seconds: 20,
@@ -72,7 +74,8 @@ struct DemoCatalog: Sendable {
         )
         let rising = Short(
             id: "rising", title: "Earthrise", subject: "Apollo", seconds: 20,
-            summary: "On December 24, 1968, Earth rose above the lunar horizon. See the view recreated from Apollo 8."
+            summary: "On December 24, 1968, Earth rose above the lunar horizon. See the view recreated from Apollo 8.",
+            matroskaDetail: "HEVC Main 10 · AC-3 · English ASS"
         )
         let shorts = [disk, moon, night, flare, mars, pole, rising]
         let collections = [

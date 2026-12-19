@@ -19,6 +19,11 @@ final class PlaybackController {
     private(set) var versions: [MediaVersion] = []
     private(set) var selected: MediaVersion?
     private(set) var player: AVPlayer?
+    #if canImport(VLCKit)
+    private(set) var matroska: MatroskaEngine?
+    @ObservationIgnored private var choseCaptions = false
+    #endif
+    @ObservationIgnored private var sourceGeneration = 0
     private(set) var playing = false
     private(set) var buffering = false
     private(set) var stalled = false
@@ -207,7 +212,8 @@ final class PlaybackController {
         let bundle = Bundle.main
         #endif
         let localSample = url.isFileURL && url.lastPathComponent.hasPrefix("demo-")
-            && url.pathExtension == "mp4" && url.standardizedFileURL.path.hasPrefix(bundle.bundleURL.path + "/")
+            && ["mp4", "mkv"].contains(url.pathExtension) &&
+            url.standardizedFileURL.path.hasPrefix(bundle.bundleURL.path + "/")
         let remote = url.scheme?.lowercased() == "https" && url.host != nil && url.user == nil && url.password == nil
         guard localSample || remote else { fail(ServiceError.unsafeURL); return }
         #if os(iOS)
@@ -227,12 +233,86 @@ final class PlaybackController {
         duration = [source.duration, request.isPreview ? 0 : request.item.duration]
             .first(where: { $0.isFinite && $0 > 0 }) ?? 0
         position = resumeAt
+        #if canImport(VLCKit)
+        let ext = url.pathExtension.lowercased()
+        // AIOStreams sometimes labels an HLS manifest "mkv". Honor the
+        // resolved URL when it unambiguously names a native format.
+        if ext == "mkv" || (selected?.container?.lowercased() == "mkv" &&
+                            !["mp4", "mov", "m4v", "m3u8"].contains(ext)) {
+            startMatroska(source)
+            return
+        }
+        #endif
         let item = AVPlayerItem(url: url)
         let player = AVPlayer(playerItem: item)
         player.isMuted = initiallyMuted
         self.player = player
         observe(item: item, player: player)
         indicateWait()
+    }
+
+    #if canImport(VLCKit)
+    private func startMatroska(_ source: ResolvedStream) {
+        guard let engine = MatroskaEngine(url: source.url, start: resumeAt, duration: duration,
+                                          muted: initiallyMuted) else {
+            fail(ServiceError.unsupported)
+            return
+        }
+        matroska = engine
+        engine.event = { [weak self, weak engine] event in
+            guard let self, let engine, self.matroska === engine else { return }
+            switch event {
+            case .tracks:
+                if self.choseCaptions {
+                    self.choices = CaptionChoice.ordered(engine.captions + self.tracks.map(CaptionChoice.init),
+                                                         language: self.captionLanguage)
+                } else {
+                    self.automaticCaptions()
+                }
+            case .started:
+                if self.choices.isEmpty && !self.loadingTrack && !self.choseCaptions {
+                    self.automaticCaptions()
+                }
+                self.transportChanged(playing: true)
+            case .paused: self.transportChanged(playing: false)
+            case .resumed: self.transportChanged(playing: true)
+            case .tick: self.updateTime()
+            case .buffering: self.indicateWait()
+            case .recovered: self.clearWait()
+            case .ended:
+                self.tearDown(finished: true)
+                self.stage = .finished
+                self.beginCountdown()
+            case .resumeFailed:
+                self.tearDown()
+                self.stage = .failed("This version couldn’t resume. Try again or start from the beginning.")
+            case .failed: self.fail(nil)
+            }
+        }
+        indicateWait()
+    }
+    #endif
+
+    private func nativeFailure(_ error: Error?) {
+        #if canImport(VLCKit)
+        // Missing extensions and inaccurate container hints are common. Retry
+        // the same resolved source once before moving to another version.
+        if !started, let source = stream, player != nil, !request.isPreview,
+           source.url.scheme == "https", (error as NSError?)?.domain == AVFoundationErrorDomain {
+            let knownDuration = duration
+            tearDown()
+            #if os(iOS)
+            PlayerAudioSession.setActive(true)
+            #endif
+            stage = .preparing
+            stream = source
+            tracks = source.subtitles
+            duration = knownDuration
+            startMatroska(source)
+            return
+        }
+        #endif
+        fail(error)
     }
 
     private func observe(item: AVPlayerItem, player: AVPlayer) {
@@ -242,7 +322,7 @@ final class PlaybackController {
                     guard let self, self.player?.currentItem === item else { return }
                     switch item.status {
                     case .readyToPlay: self.begin(item: item)
-                    case .failed: self.fail(item.error)
+                    case .failed: self.nativeFailure(item.error)
                     default: break
                     }
                 }
@@ -256,7 +336,7 @@ final class PlaybackController {
             player.observe(\.status, options: [.new]) { [weak self] player, _ in
                 Task { @MainActor in
                     guard let self, self.player === player, player.status == .failed else { return }
-                    self.fail(player.error)
+                    self.nativeFailure(player.error)
                 }
             }
         ]
@@ -281,7 +361,7 @@ final class PlaybackController {
                         self.stage = .finished
                         self.beginCountdown()
                     case AVPlayerItem.failedToPlayToEndTimeNotification:
-                        self.fail(item.error)
+                        self.nativeFailure(item.error)
                     case AVPlayerItem.timeJumpedNotification:
                         guard self.started else { return }
                         self.updateTime()
@@ -343,7 +423,11 @@ final class PlaybackController {
             indicateWait()
             return
         }
-        playing = player.timeControlStatus == .playing
+        transportChanged(playing: player.timeControlStatus == .playing)
+    }
+
+    private func transportChanged(playing: Bool) {
+        self.playing = playing
         guard playing || started else { return }
         clearWait()
         updateTime()
@@ -399,41 +483,67 @@ final class PlaybackController {
 
     private func updateTime() {
         measureDuration()
-        guard let time = player?.currentTime().seconds, time.isFinite && time >= 0 else { return }
+        var currentTime = player?.currentTime().seconds
+        #if canImport(VLCKit)
+        if let matroska {
+            if matroska.length > 0 { duration = matroska.length }
+            currentTime = matroska.time
+        }
+        #endif
+        guard let time = currentTime, time.isFinite && time >= 0 else { return }
         position = time
         if let openingPosition, abs(time - openingPosition) > 0.25 { self.openingPosition = nil }
         caption = timeline?.text(at: time)
     }
 
     func toggle() {
+        #if canImport(VLCKit)
+        if let matroska { matroska.toggle(); return }
+        #endif
         guard let player else { return }
         if player.timeControlStatus == .paused { player.play() } else { player.pause() }
     }
 
     func seek(to time: Double) {
         guard duration > 0, time.isFinite else { return }
+        #if canImport(VLCKit)
+        if let matroska {
+            matroska.seek(to: min(duration, max(0, time)))
+            updateTime()
+            report(.progress, reason: .seek)
+            return
+        }
+        #endif
         player?.seek(to: CMTime(seconds: min(duration, max(0, time)), preferredTimescale: 600),
                      toleranceBefore: .zero, toleranceAfter: .zero)
     }
 
     func pauseForBackground() {
         cancelCountdown()
+        #if canImport(VLCKit)
+        matroska?.pause()
+        #endif
         if player?.isExternalPlaybackActive == false { player?.pause() }
     }
 
     /// Start every new title and version with a complete caption track, even
     /// if the server has no default or the OS has closed captions switched off.
     func automaticCaptions() {
-        guard let item = player?.currentItem else { return }
+        let item = player?.currentItem
+        guard stream != nil else { return }
+        let generation = sourceGeneration
+        #if canImport(VLCKit)
+        choseCaptions = false
+        #endif
         clearSidecar()
         captionsUnavailable = false
         subtitleProblem = false
         loadingTrack = true
         subtitles = Task { [weak self] in
-            let group = try? await item.asset.loadMediaSelectionGroup(for: .legible)
-            guard let self, !Task.isCancelled, self.player?.currentItem === item else { return }
+            let group = try? await item?.asset.loadMediaSelectionGroup(for: .legible)
+            guard let self, !Task.isCancelled, self.sourceGeneration == generation else { return }
             self.embedded = group
-            let native: [CaptionChoice] = (group?.options ?? []).enumerated().compactMap { index, option in
+            var native: [CaptionChoice] = (group?.options ?? []).enumerated().compactMap { index, option in
                 guard option.isPlayable else { return nil }
                 let generated = option.hasMediaCharacteristic(AVMediaCharacteristic(rawValue: "public.machine-generated"))
                 return CaptionChoice(index: index, title: option.displayName,
@@ -441,20 +551,23 @@ final class PlaybackController {
                                      forced: option.hasMediaCharacteristic(.containsOnlyForcedSubtitles),
                                      suggested: option == group?.defaultOption, generated: generated)
             }
+            #if canImport(VLCKit)
+            if let engine = self.matroska { native = engine.captions }
+            #endif
             self.choices = CaptionChoice.ordered(native + self.tracks.map(CaptionChoice.init),
                                                   language: self.captionLanguage)
             // Try independent alternatives if a subtitle provider is unavailable.
             // Keep all native options and the full menu for manual selection.
             var attempts = 0
             for choice in self.choices {
-                guard !Task.isCancelled, self.player?.currentItem === item else { return }
+                guard !Task.isCancelled, self.sourceGeneration == generation else { return }
                 if case .server = choice.source {
                     guard attempts < 4 else { continue }
                     attempts += 1
                 }
                 if await self.apply(choice, to: item) { return }
             }
-            guard !Task.isCancelled, self.player?.currentItem === item else { return }
+            guard !Task.isCancelled, self.sourceGeneration == generation else { return }
             self.loadingTrack = false
             self.captionsUnavailable = true
         }
@@ -463,14 +576,22 @@ final class PlaybackController {
     func selectTrack(_ track: SubtitleTrack?) { selectCaption(track.map(CaptionChoice.init)) }
 
     func selectCaption(_ choice: CaptionChoice?) {
-        guard let item = player?.currentItem else { return }
+        guard stream != nil else { return }
+        let generation = sourceGeneration
+        let item = player?.currentItem
+        #if canImport(VLCKit)
+        choseCaptions = true
+        #endif
         subtitles?.cancel()
         loadingTrack = false
         subtitleProblem = false
         captionsUnavailable = false
         guard let choice else {
             clearSidecar()
-            if let embedded { item.select(nil, in: embedded) }
+            if let embedded { item?.select(nil, in: embedded) }
+            #if canImport(VLCKit)
+            matroska?.selectSubtitle(nil)
+            #endif
             report(.progress, reason: .subtitle)
             return
         }
@@ -479,7 +600,7 @@ final class PlaybackController {
         subtitles = Task { [weak self] in
             guard let self else { return }
             let applied = await self.apply(choice, to: item)
-            guard !Task.isCancelled, self.player?.currentItem === item else { return }
+            guard !Task.isCancelled, self.sourceGeneration == generation else { return }
             self.loadingTrack = false
             if !applied {
                 self.subtitleProblem = true
@@ -488,20 +609,31 @@ final class PlaybackController {
         }
     }
 
-    private func apply(_ choice: CaptionChoice, to item: AVPlayerItem) async -> Bool {
+    private func apply(_ choice: CaptionChoice, to item: AVPlayerItem?) async -> Bool {
+        let generation = sourceGeneration
         switch choice.source {
         case .native(let index):
-            guard let group = embedded, group.options.indices.contains(index) else { return false }
+            if let group = embedded, let item, group.options.indices.contains(index) {
+                item.select(group.options[index], in: group)
+            } else {
+                #if canImport(VLCKit)
+                guard matroska?.selectSubtitle(index) == true else { return false }
+                #else
+                return false
+                #endif
+            }
             timeline = nil
             caption = nil
-            item.select(group.options[index], in: group)
         case .server(let track):
             do {
                 let data = try await service.subtitle(track)
                 try Task.checkCancellation()
                 let parsed = await Task.detached(priority: .userInitiated) { SubtitleTimeline(data: data) }.value
-                guard let parsed, !Task.isCancelled, player?.currentItem === item else { return false }
-                if let embedded { item.select(nil, in: embedded) }
+                guard let parsed, !Task.isCancelled, sourceGeneration == generation else { return false }
+                if let embedded { item?.select(nil, in: embedded) }
+                #if canImport(VLCKit)
+                matroska?.selectSubtitle(nil)
+                #endif
                 timeline = parsed
                 updateTime()
             } catch { return false }
@@ -633,6 +765,7 @@ final class PlaybackController {
     }
 
     private func tearDown(finished: Bool = false) {
+        sourceGeneration &+= 1
         if !finished {
             episodeLookup?.cancel()
             episodeLookup = nil
@@ -667,7 +800,12 @@ final class PlaybackController {
         player?.pause()
         player?.replaceCurrentItem(with: nil)
         #if os(iOS)
-        if player != nil { PlayerAudioSession.setActive(false) }
+        if stream != nil { PlayerAudioSession.setActive(false) }
+        #endif
+        #if canImport(VLCKit)
+        matroska?.stop()
+        matroska = nil
+        choseCaptions = false
         #endif
         player = nil
         playing = false

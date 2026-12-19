@@ -7,7 +7,7 @@ let package = Package(
     targets: [
         .target(name: "SamStreamCore", path: ".",
                 exclude: ["Sources/App", "Sources/Views", "Tests",
-                          "Tools", "README.md", "UPSTREAM.md", "Screenshots", "IntegrationTests",
+                          "Tools", "ThirdParty", "README.md", "UPSTREAM.md", "Screenshots", "IntegrationTests",
                           "Assets", "Brand", "SamStream.xcodeproj", "project.yml", "Config"],
                 sources: ["Sources/Domain", "Sources/Accounts", "Sources/Network", "Sources/Demo", "Sources/Player"],
                 resources: [.process("DemoResources")]),
