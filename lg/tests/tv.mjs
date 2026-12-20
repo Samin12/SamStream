@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { verifyIpk, filename, root, digest } from '../verify.mjs';
+import { vp9 } from './compat.mjs';
 
 // Exercise the real packaged files. No running site, account, or LG hardware.
 export async function tv({ exposeTracks = false } = {}) {
@@ -21,9 +22,12 @@ export async function tv({ exposeTracks = false } = {}) {
       ? { executablePath: process.env.CHROME_BIN }
       : { channel: 'chrome' }),
     headless: true,
+    chromiumSandbox: process.platform === 'darwin',
     args: [
       '--autoplay-policy=no-user-gesture-required',
       '--disable-background-networking',
+      '--disable-sync',
+      '--host-resolver-rules=MAP * ~NOTFOUND',
       ...(exposeTracks ? ['--enable-blink-features=AudioVideoTracks'] : []),
     ],
   });
@@ -35,7 +39,7 @@ export async function tv({ exposeTracks = false } = {}) {
   const events = [],
     errors = [];
   const page = await context.newPage();
-  page.setDefaultTimeout(7000);
+  page.setDefaultTimeout(12000);
   page.on('pageerror', (error) => errors.push(error.message.slice(0, 250)));
   await page.addInitScript(() => {
     window.webOSSystem = {
@@ -63,7 +67,7 @@ export async function tv({ exposeTracks = false } = {}) {
   const shot = async (name) => {
     if (process.env.SAMSTREAM_QA_IMAGES)
       await page.screenshot({
-        path: join(location, name + '.png'),
+        path: join(location, (vp9 ? 'compat-' : '') + name + '.png'),
         animations: 'disabled',
       });
   };

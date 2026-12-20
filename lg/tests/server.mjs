@@ -2,9 +2,11 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { root } from '../verify.mjs';
+import { vp9, compatibleClips } from './compat.mjs';
 
 // An isolated TV library. No external sites, profiles or service credentials.
 export const base = 'https://tv.test/jellyfin';
+const clips = vp9 ? compatibleClips() : null;
 const media = (path) => readFileSync(join(root, 'apple', path));
 const demo = (name) => media('DemoResources/demo-' + name);
 const fixture = (ext) =>
@@ -73,8 +75,14 @@ export function versions(style = 'mkv') {
     SupportsDirectPlay: true,
     RunTimeTicks: duration,
     MediaStreams: [
-      { Index: 0, Type: 'Video', Codec: 'h264', Width: 1280, Height: 720 },
-      { Index: 1, Type: 'Audio', Codec: 'aac', Language: lang },
+      {
+        Index: 0,
+        Type: 'Video',
+        Codec: vp9 ? 'vp9' : 'h264',
+        Width: 1280,
+        Height: 720,
+      },
+      { Index: 1, Type: 'Audio', Codec: vp9 ? 'opus' : 'aac', Language: lang },
       {
         Index: 2,
         Type: 'Subtitle',
@@ -272,9 +280,11 @@ export async function server(page) {
       if (file && api.badCaption) return json({}, 404);
       const bytes = file
         ? demo('moon.vtt')
-        : api.style === 'vtt'
-          ? demo('moon-hd.mp4')
-          : fixture(ext);
+        : clips
+          ? clips[api.style]
+          : api.style === 'vtt'
+            ? demo('moon-hd.mp4')
+            : fixture(ext);
       const range = request.headers().range?.match(/^bytes=(\d+)-(\d*)$/);
       const first = Number(range?.[1] || 0),
         last = Math.min(

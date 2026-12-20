@@ -4,7 +4,7 @@ Native SwiftUI and AVKit apps for iPhone, iPhone Duo, iPad and Mac. SamStream co
 
 **[Download for Mac](https://github.com/Samin12/SamStream/releases/download/samstream-v1.0.3/SamStream-1.0.3-macOS.zip)** · [Setup and Apple source](apple/README.md) · [Check for upstream updates](apple/UPSTREAM.md)
 
-**[Download for LG webOS](https://github.com/Samin12/SamStream/releases/download/samstream-webos-v1.0.0/SamStream-1.0.0-webOS.ipk)** · [Install on an LG TV](lg/README.md) · [Release notes and checksum](https://github.com/Samin12/SamStream/releases/tag/samstream-webos-v1.0.0)
+**[Download for LG webOS](https://github.com/Samin12/SamStream/releases/download/samstream-webos-v1.0.1/SamStream-1.0.1-webOS.ipk)** · [Install on an LG TV](lg/README.md) · [Release notes and checksum](https://github.com/Samin12/SamStream/releases/tag/samstream-webos-v1.0.1)
 
 <p align="center">
   <img src="apple/Screenshots/Mac.png" alt="SamStream on Mac with the Lightfall sample and Continue watching row" width="73%">

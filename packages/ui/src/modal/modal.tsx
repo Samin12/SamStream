@@ -223,9 +223,19 @@ Modal.displayName = 'Modal';
 // Tooltip is excluded — it has no dismissable layer and matching it would
 // swallow legitimate modal-overlay taps when a tooltip happens to be visible.
 const INNER_LAYER_SELECTOR =
-  '[role="listbox"][data-state="open"],' +
-  '[role="menu"][data-state="open"],' +
-  '[data-radix-popper-content-wrapper]:not(:has([role="tooltip"]))';
+  '[role="listbox"][data-state="open"],[role="menu"][data-state="open"]';
+
+// webOS 23 runs Chromium 94. A :has() selector throws on every pointer
+// press there, including Magic Remote clicks on the versions dialog.
+function innerLayerOpen(): boolean {
+  if (document.querySelector(INNER_LAYER_SELECTOR)) return true;
+  const poppers = document.querySelectorAll(
+    '[data-radix-popper-content-wrapper]'
+  );
+  return Array.from(poppers).some(
+    (el) => !el.querySelector('[role="tooltip"]')
+  );
+}
 
 // Read only on an outside press, so a match is another dialog.
 const DIALOG_SELECTOR = '[role="dialog"], [role="alertdialog"]';
@@ -238,7 +248,7 @@ function InnerLayerSnapshotter({
   React.useEffect(() => {
     const handler = (e: PointerEvent) => {
       targetRef.current =
-        !!document.querySelector(INNER_LAYER_SELECTOR) ||
+        innerLayerOpen() ||
         (e.target instanceof Element && !!e.target.closest(DIALOG_SELECTOR));
     };
     document.addEventListener('pointerdown', handler, true);

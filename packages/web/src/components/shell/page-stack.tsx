@@ -113,6 +113,7 @@ const StackPage = React.memo(function StackPage({
       {...PAGE_FADE}
       initial={entry.still || pageOpening() ? false : PAGE_FADE.initial}
       inert={!open}
+      aria-hidden={!open || undefined}
       className={cn(
         className,
         !open &&

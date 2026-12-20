@@ -1,6 +1,6 @@
 # SamStream for LG webOS
 
-[**Download SamStream 1.0.0 for LG**](https://github.com/Samin12/SamStream/releases/download/samstream-webos-v1.0.0/SamStream-1.0.0-webOS.ipk) · [SHA-256](https://github.com/Samin12/SamStream/releases/download/samstream-webos-v1.0.0/SamStream-1.0.0-webOS.ipk.sha256) · [Apple apps](../apple/README.md)
+[**Download SamStream 1.0.1 for LG**](https://github.com/Samin12/SamStream/releases/download/samstream-webos-v1.0.1/SamStream-1.0.1-webOS.ipk) · [SHA-256](https://github.com/Samin12/SamStream/releases/download/samstream-webos-v1.0.1/SamStream-1.0.1-webOS.ipk.sha256) · [Apple apps](../apple/README.md)
 
 For LG TVs running **webOS 23 or newer**. SamStream uses the TV’s browser and media decoder. It connects directly to an HTTPS AIOStreams Jellyfin endpoint, so the computer can be off while you watch. It installs as a separate app and leaves any existing AIOStreams or Jellyfin installation in place.
 
@@ -50,7 +50,7 @@ node lg/package.mjs
 node lg/verify.mjs
 ```
 
-The declaration step prepares types for the web client without building or running a server. The package step uses the workspace LG CLI in an isolated home. It writes `lg/out/SamStream-1.0.0-webOS.ipk` and a matching checksum. The separate `samstream-webos` build mode includes the TV shell, local viewer adapter, SamStream branding and a keyless companion service. The normal web build keeps its upstream entry point. After editing TV text run `pnpm -F @aiostreams/web i18n:samstream-webos` before building.
+The declaration step prepares types for the web client without building or running a server. The package step uses the workspace LG CLI in an isolated home. It writes `lg/out/SamStream-1.0.1-webOS.ipk` and a matching checksum. The separate `samstream-webos` build mode includes the TV shell, local viewer adapter, SamStream branding and a keyless companion service. The normal web build keeps its upstream entry point. After editing TV text run `pnpm -F @aiostreams/web i18n:samstream-webos` before building.
 
 ```sh
 npm --prefix "$PWD/lg/tests" install --ignore-scripts --no-audit --no-fund --no-save --package-lock=false --no-workspaces playwright-core@1.57.0
@@ -58,6 +58,8 @@ node --experimental-strip-types --test lg/tests/*.test.mjs
 ```
 
 Set `CHROME_BIN` to a Chromium executable if Chrome is unavailable. The app tests extract the built IPK, simulate LG remote keys and a fictional server, block outside requests, and exercise real media decoding in Chromium. The audio selection tests enable the browser’s AudioVideoTracks API. The service tests use an in-memory Luna transport. These checks cannot establish codec support on a particular physical TV. On hardware, try both packaged sample formats and check captions, audio, pause and Back before signing in.
+
+For [webOS 23 engine compatibility](https://webostv.developer.lge.com/develop/specifications/web-api-and-web-engine), repeat the app suite with `CHROME_BIN` set to Chromium 94. If that browser lacks H.264 support, set `SAMSTREAM_QA_VP9=1` and run `node --test lg/tests/app.test.mjs`. This requires FFmpeg with libvpx and libopus. The test server generates VP9 and Opus versions of the same fixtures. The offline test then checks the unsupported-codec recovery path. Always run the default suite separately with H.264 support.
 
 ## Source and credits
 

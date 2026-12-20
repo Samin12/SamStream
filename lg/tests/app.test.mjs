@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { tv } from './tv.mjs';
 import { base, server } from './server.mjs';
+import { vp9 } from './compat.mjs';
 
 async function setup(t, { saved = false, exposeTracks = false } = {}) {
   const device = await tv({ exposeTracks });
@@ -66,42 +67,66 @@ async function setup(t, { saved = false, exposeTracks = false } = {}) {
   return { ...device, api, button, screen, home, add, choose };
 }
 
-test('offline · remote navigation, both packaged movies, captions, pause and LG Back', async (t) => {
-  const { api, page, screen, remote, focus, shot } = await setup(t);
-  assert.match(await focus(), /Quick Connect/);
-  await page.getByText('Watch on this TV').waitFor();
-  await shot('welcome');
-  await remote('ArrowRight', 'Enter');
-  await screen('sample');
-  const sample = async (ext) => {
-    await page.waitForFunction((ext) => {
-      const v = document.querySelector('video');
-      return (
-        v?.currentSrc.endsWith(ext) &&
-        v.currentTime > 0.35 &&
-        v.videoWidth === 1280 &&
-        v.videoHeight === 720 &&
-        !v.error &&
-        !v.paused &&
-        document
-          .querySelector('.lg-caption')
-          ?.textContent.includes('The Moon fills the sky.')
+test(
+  vp9
+    ? 'offline · report missing H.264 support, offer both formats and return with Back'
+    : 'offline · remote navigation, both packaged movies, captions, pause and LG Back',
+  async (t) => {
+    const { api, page, screen, remote, focus, shot } = await setup(t);
+    assert.match(await focus(), /Quick Connect/);
+    await page.getByText('Watch on this TV').waitFor();
+    await shot('welcome');
+    await remote('ArrowRight', 'Enter');
+    await screen('sample');
+    if (vp9) {
+      await page.getByRole('alert').waitFor();
+      assert.match(
+        await page.getByRole('alert').innerText(),
+        /MKV sample. Try MP4/
       );
-    }, ext);
-    await shot('offline-' + ext);
-  };
-  await sample('mkv');
-  await remote('Enter');
-  assert.equal(await page.locator('video').evaluate((v) => v.paused), true);
-  await remote('ArrowRight', 'Enter');
-  await sample('mp4');
-  await remote('Back');
-  await screen('welcome');
-  assert.equal(await page.locator('video').count(), 0);
-  await remote('Back');
-  await page.waitForFunction(() => window.didExit);
-  assert.deepEqual(api.requests, []);
-});
+      assert.equal(await focus(), 'Try MP4');
+      await remote('Enter');
+      await page.getByRole('alert').waitFor();
+      assert.match(
+        await page.getByRole('alert').innerText(),
+        /MP4 sample. Try MKV/
+      );
+      assert.equal(await focus(), 'Try MKV');
+      await remote('Back');
+      await screen('welcome');
+      assert.deepEqual(api.requests, []);
+      return;
+    }
+    const sample = async (ext) => {
+      await page.waitForFunction((ext) => {
+        const v = document.querySelector('video');
+        return (
+          v?.currentSrc.endsWith(ext) &&
+          v.currentTime > 0.35 &&
+          v.videoWidth === 1280 &&
+          v.videoHeight === 720 &&
+          !v.error &&
+          !v.paused &&
+          document
+            .querySelector('.lg-caption')
+            ?.textContent.includes('The Moon fills the sky.')
+        );
+      }, ext);
+      await shot('offline-' + ext);
+    };
+    await sample('mkv');
+    await remote('Enter');
+    assert.equal(await page.locator('video').evaluate((v) => v.paused), true);
+    await remote('ArrowRight', 'Enter');
+    await sample('mp4');
+    await remote('Back');
+    await screen('welcome');
+    assert.equal(await page.locator('video').count(), 0);
+    await remote('Back');
+    await page.waitForFunction(() => window.didExit);
+    assert.deepEqual(api.requests, []);
+  }
+);
 
 test('pairing · validate address, cancel, retry, approve, restore without another code', async (t) => {
   const { api, page, button, screen, remote, home } = await setup(t);
@@ -251,6 +276,16 @@ test('MKV · rank English first, decode with English audio and full captions, is
   assert.deepEqual(api.files, []);
   await shot('versions');
   await remote('Back');
+  // Chromium 94 has no native inert support. The retained home page must
+  // stay hidden from accessibility tools while the item is on top.
+  await page
+    .locator('[data-page="home"][aria-hidden="true"]')
+    .waitFor({ state: 'attached' });
+  await button('Play').waitFor();
+  assert.equal(
+    await page.getByRole('button', { name: 'Play', exact: true }).count(),
+    1
+  );
   await button('Play').click();
   await english(page);
   assert.ok(
@@ -353,7 +388,22 @@ test('a missing VTT displays a readable warning and the video keeps playing', as
 });
 
 test('Play asks before a known non-English version and recovers from an empty result', async (t) => {
+  // A CSS :has() in document.querySelector throws on webOS 23. Reproduce
+  // that limit even on current test browsers while clicking inside a modal.
   const { page, api, button, add } = await setup(t, { saved: true });
+  await page.evaluate(() => {
+    if (!CSS.supports('selector(:has(*))')) return;
+    const query = document.querySelector.bind(document);
+    document.querySelector = (selector) => {
+      if (selector.includes(':has(')) {
+        throw new DOMException(
+          'Unsupported selector on webOS 23',
+          'SyntaxError'
+        );
+      }
+      return query(selector);
+    };
+  });
   api.frenchOnly = true;
   await add();
   await button('Play').click();
