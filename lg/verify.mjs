@@ -213,6 +213,8 @@ export function verifyIpk(bytes, onAppFile) {
       manifest.id === appId &&
       manifest.title === 'SamStream' &&
       manifest.type === 'web' &&
+      (manifest.requiredPermissions?.length ?? 0) === 0 &&
+      (manifest.requiredACG?.length ?? 0) === 0 &&
       manifest.version === version &&
       manifest.main === 'index.html' &&
       manifest.disableBackHistoryAPI &&
@@ -242,8 +244,13 @@ export function verifyIpk(bytes, onAppFile) {
     );
   }
   required(app + 'boot.js');
-  required(app + 'LICENSE.txt');
-  required(app + 'SOURCE.txt');
+  check(
+    required(app + 'LICENSE.txt').equals(readFileSync(join(root, 'LICENSE'))) &&
+      required(app + 'SOURCE.txt').includes(
+        `github.com/Samin12/SamStream/tree/samstream-webos-v${version}/lg`
+      ),
+    'Missing license or versioned source location'
+  );
   const html = required(app + manifest.main).toString();
   check(
     /<head[^>]*>\s*<script src="boot.js"><\/script>/.test(html),
@@ -272,7 +279,21 @@ export function verifyIpk(bytes, onAppFile) {
 
 if (import.meta.main) {
   const path = process.argv[2] ?? join(import.meta.dirname, 'out', filename);
-  const { files, sha256 } = verifyIpk(readFileSync(path));
+  const samples = new Set([
+    'demo-moon-hd.mp4',
+    'demo-moon-mkv.mkv',
+    'NOTICE.md',
+  ]);
+  const { files, sha256 } = verifyIpk(readFileSync(path), (name, data) => {
+    if (!name.startsWith('sample/')) return;
+    const asset = name.slice('sample/'.length);
+    check(
+      samples.delete(asset) &&
+        data.equals(readFileSync(join(root, 'apple/DemoResources', asset))),
+      'Unexpected demo content'
+    );
+  });
+  check(!samples.size, 'Incomplete demo or sample credits');
   check(
     readFileSync(path + '.sha256', 'utf8').trim() ===
       sha256 + '  ' + basename(path),

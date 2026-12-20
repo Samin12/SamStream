@@ -4,6 +4,13 @@
 
 For LG TVs running **webOS 23 or newer**. SamStream uses the TV’s browser and media decoder. It connects directly to an HTTPS AIOStreams Jellyfin endpoint, so the computer can be off while you watch. It installs as a separate app and leaves any existing AIOStreams or Jellyfin installation in place.
 
+<p align="center">
+  <img src="Screenshots/Home.png" width="49%" alt="SamStream home with Earthbound and a sample movie shelf">
+  <img src="Screenshots/Profiles.png" width="49%" alt="The SamStream profile picker with two example viewers">
+</p>
+
+These previews use a fictional test library. The download includes one offline short in two formats. Your signed-in server supplies the library.
+
 ## Install on the TV
 
 This download uses LG Developer Mode. It is a sideloaded app and has no LG Content Store listing.

@@ -114,6 +114,8 @@ export async function server(page) {
     disable: false,
     stale: false,
     single: false,
+    empty: false,
+    frenchOnly: false,
     badCaption: false,
   };
   await page.route('https://tv.test/**', async (route) => {
@@ -134,12 +136,15 @@ export async function server(page) {
     const reply = (Items) =>
       json({ Items, TotalRecordCount: Items.length, StartIndex: 0 });
     if (method === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    const requestBody = request.postData()?.startsWith('{')
+      ? request.postDataJSON()
+      : undefined;
     const log = {
       method,
       path,
-      media: request.postData()?.startsWith('{')
-        ? request.postDataJSON()?.MediaSourceId
-        : undefined,
+      media: requestBody?.MediaSourceId,
+      skipSubtitles: requestBody?.SkipSubtitles === true,
+      refresh: requestBody?.Refresh === true,
     };
     api.requests.push(log);
     if (api.fail) return route.abort();
@@ -222,7 +227,18 @@ export async function server(page) {
     }
     if (path.endsWith('/PlaybackInfo')) {
       const available = versions(api.style);
-      const list = api.single ? available.slice(-1) : available;
+      const list = api.frenchOnly
+        ? available.slice(0, 1)
+        : api.single
+          ? available.slice(-1)
+          : available;
+      // AIOStreams returns add-on tracks after the first lightweight listing.
+      if (log.skipSubtitles) {
+        for (const item of list)
+          item.MediaStreams = item.MediaStreams.filter((s) => !s.IsExternal);
+      } else if (api.style === 'vtt') {
+        await new Promise((resolve) => setTimeout(resolve, 850));
+      }
       return json({
         PlaySessionId: 'sample',
         MediaSources: api.empty

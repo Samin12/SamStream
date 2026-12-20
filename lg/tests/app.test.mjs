@@ -253,7 +253,10 @@ test('MKV · rank English first, decode with English audio and full captions, is
   await remote('Back');
   await button('Play').click();
   await english(page);
-  assert.ok(api.files.every((r) => r.path === '/clip/preferred.mkv'));
+  assert.ok(
+    api.files.length > 0 &&
+      api.files.every((r) => r.path === '/clip/preferred.mkv')
+  );
   await page.waitForFunction(
     () => document.querySelector('video')?.currentTime > 2
   );
@@ -329,6 +332,9 @@ test('sidecar · the connected server supplies English VTT for a real video', as
       (r) => r.range && r.path.endsWith('/Subtitles/1000/0/Stream.vtt')
     )
   );
+  const metadata = api.requests.filter((r) => r.path.endsWith('/PlaybackInfo'));
+  assert.ok(metadata[0].skipSubtitles);
+  assert.ok(metadata.some((r) => !r.skipSubtitles && r.media === 'preferred'));
 });
 
 test('a missing VTT displays a readable warning and the video keeps playing', async (t) => {
@@ -343,5 +349,96 @@ test('a missing VTT displays a readable warning and the video keeps playing', as
     .waitFor();
   await page.waitForFunction(
     () => document.querySelector('video')?.currentTime > 0.7
+  );
+});
+
+test('Play asks before a known non-English version and recovers from an empty result', async (t) => {
+  const { page, api, button, add } = await setup(t, { saved: true });
+  api.frenchOnly = true;
+  await add();
+  await button('Play').click();
+  await page.waitForFunction(() =>
+    document.body.innerText.includes('French original')
+  );
+  assert.deepEqual(api.files, []);
+  api.empty = true;
+  await button('Search again').click();
+  await page.getByText('No versions were found.').first().waitFor();
+  api.empty = false;
+  api.frenchOnly = false;
+  await button('Search again').click();
+  await page.waitForFunction(() =>
+    document.body.innerText.includes('English · Full captions')
+  );
+  assert.ok(
+    api.requests.filter((r) => r.refresh && r.path.endsWith('/PlaybackInfo'))
+      .length >= 2
+  );
+  assert.deepEqual(api.files, []);
+});
+
+test('viewer controls · reject duplicate names, change avatar, keep on Back, remove only the local viewer', async (t) => {
+  const { page, button, screen, add, choose, remote, home, shot } = await setup(
+    t,
+    { saved: true }
+  );
+  await add();
+  await button('More info').click();
+  await button('Add favorite').click();
+  await button('Remove favorite').waitFor();
+  await choose();
+  await button('Manage profiles').click();
+  await screen('manage');
+  await remote('ArrowRight', 'Enter');
+  await screen('edit');
+  const field = page.getByLabel('Profile name');
+  await field.fill('   my   profile  ');
+  await button('Save profile').click();
+  await page.getByRole('alert').waitFor();
+  await field.fill('Arden');
+  await button('Fern').click();
+  await button('Save profile').click();
+  await screen('manage');
+  await page.getByText('Arden', { exact: true }).waitFor();
+  await button('Done').click();
+  await screen('choose');
+  await shot('profiles');
+  await remote('Enter');
+  await home();
+  await button('More info').click();
+  await button('Remove favorite').waitFor();
+  await choose();
+  await button('Manage profiles').click();
+  await screen('manage');
+  await remote('ArrowRight', 'Enter');
+  await screen('edit');
+  assert.equal(await button('Fern').getAttribute('aria-pressed'), 'true');
+  await button('Remove profile').click();
+  await screen('remove');
+  await page.getByText('Remove Arden?', { exact: true }).waitFor();
+  await remote('Back');
+  await screen('edit');
+  assert.equal(await field.inputValue(), 'Arden');
+  await button('Remove profile').click();
+  await screen('remove');
+  await button('Remove profile').click();
+  await screen('manage');
+  assert.equal(
+    await page.locator('.lg-viewers .lg-face:not(.lg-plus)').count(),
+    1
+  );
+  assert.equal(
+    await page.evaluate(() =>
+      Object.keys(localStorage).some((k) => k.endsWith(':library'))
+    ),
+    false
+  );
+  await button('Done').click();
+  await screen('choose');
+  await remote('Enter');
+  await home();
+  await button('Favorites').click();
+  await page.waitForFunction(() =>
+    document.body.innerText.includes('Fireline')
   );
 });
