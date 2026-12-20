@@ -27,7 +27,8 @@ const queryClient = new QueryClient({
     queries: {
       staleTime: 30_000,
       retry: false,
-      persister,
+      // A TV may have several local viewers behind one server account.
+      persister: __SAMSTREAM_WEBOS__ ? undefined : persister,
       // Runs even while the server is out of reach, so saved copies still load.
       networkMode: 'offlineFirst',
     },

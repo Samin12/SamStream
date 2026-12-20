@@ -1,6 +1,7 @@
 import { defineConfig } from '@lingui/cli';
 import { formatter } from '@lingui/format-po';
 import config from './lingui.config';
+import samstream from './lingui.samstream.config';
 
 const po = formatter({ lineNumbers: false });
 
@@ -10,6 +11,7 @@ const po = formatter({ lineNumbers: false });
  */
 export default defineConfig({
   ...config,
+  catalogs: [...(config.catalogs ?? []), ...(samstream.catalogs ?? [])],
   format: {
     ...po,
     async parse(content, ctx) {

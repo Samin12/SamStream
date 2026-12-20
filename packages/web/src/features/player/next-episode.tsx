@@ -22,6 +22,7 @@ import {
   playOn as moveOn,
 } from '@/lib/playback/session';
 import { playableSources } from '@/lib/playback/sources';
+import { automaticVersion } from '@/samstream/language';
 import { playerUrl, requiredHeaders } from '@/lib/playback/stream';
 import { openFromEngine, streamsFromEngine } from '@/lib/playback/start';
 import type { EngineStream } from '@/lib/streams';
@@ -99,6 +100,8 @@ function carryOn(
   const same = group
     ? sources.find((s) => s.aiostreams?.bingeGroup === group)
     : undefined;
+  if (__SAMSTREAM_WEBOS__ && (same || sources.length === 1 || fallbackFirst))
+    return automaticVersion(sources, same);
   return (
     same ?? (sources.length === 1 || fallbackFirst ? sources[0] : undefined)
   );

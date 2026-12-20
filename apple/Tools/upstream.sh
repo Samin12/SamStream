@@ -44,13 +44,21 @@ paths=(packages/core/src/jellyfin packages/server/src/routes/jellyfin packages/s
 if git diff --quiet "$base" "$tip" -- "${paths[@]}"; then
     echo "No changes detected in the tracked Jellyfin and playback paths."
 else
-    echo "Review these Jellyfin and playback changes against the Swift client:"
+    echo "Review these Jellyfin and playback changes against the Swift and LG clients:"
     git diff --name-status "$base" "$tip" -- "${paths[@]}"
+fi
+tv_paths=(packages/smart-tv packages/webos packages/web packages/ui pnpm-lock.yaml)
+if ! git diff --quiet "$base" "$tip" -- "${tv_paths[@]}"; then
+    echo "LG webOS also shares the TV service, web client and UI. Review these changes:"
+    git diff --stat=92,60,20 "$base" "$tip" -- "${tv_paths[@]}"
+    echo "Before distributing, rebuild the LG package and run the tests in lg/README.md."
 fi
 [[ "$mode" = --merge ]] || exit 0
 
 git diff --quiet "$base" "$tip" -- ':(icase)apple' ||
     fail "AIOStreams changed apple/. Review the overlap manually before merging."
+git diff --quiet "$base" "$tip" -- ':(icase)lg' ':(icase)packages/web/src/samstream' ':(icase)packages/web/lingui.samstream.config.ts' ||
+    fail "AIOStreams changed a SamStream LG directory or config. Review the overlap manually before merging."
 fetch_main origin
 [[ "$(git symbolic-ref -q HEAD)" = refs/heads/main && "$(git rev-parse HEAD)" = "$main" ]] ||
     fail "Start on local main to prepare a review branch."
@@ -70,6 +78,8 @@ if ! git merge --no-ff --no-commit "$tip"; then
 fi
 git diff --cached --quiet HEAD -- ':(icase)apple' ||
     fail "Native files changed during the merge. Inspect the staged diff before running any tests."
+git diff --cached --quiet HEAD -- ':(icase)lg' ':(icase)packages/web/src/samstream' ':(icase)packages/web/lingui.samstream.config.ts' ||
+    fail "SamStream LG files changed during the merge. Inspect the staged diff before running any tests."
 swift test --package-path apple ||
     fail "Native tests failed on $branch. Fix and retest, or cancel with git merge --abort."
-echo "Tests passed on $branch. Inspect git diff --cached, review API compatibility, and commit when ready."
+echo "Swift tests passed on $branch. Inspect git diff --cached, review API compatibility and test the LG package before publishing."

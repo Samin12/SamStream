@@ -132,19 +132,36 @@ function usageStats(standalone: boolean) {
  * instead of the copy each server hosts at `/web`.
  */
 export default defineConfig(async ({ envMode }) => {
-  const standalone = envMode === 'standalone';
+  const samstream = envMode === 'samstream-webos';
+  const standalone = envMode === 'standalone' || samstream;
+  const lgVersion = samstream
+    ? JSON.parse(
+        readFileSync(new URL('../../lg/version.json', import.meta.url), 'utf8')
+      ).version
+    : null;
   const engine = webGpuPlayer();
   const define = {
     // Read by @aiostreams/ui components.
     'process.env.NEXT_PUBLIC_PLATFORM': JSON.stringify(''),
     __STANDALONE__: JSON.stringify(standalone),
+    __SAMSTREAM_WEBOS__: JSON.stringify(samstream),
+    __SAMSTREAM_SAMPLE_VTT__: JSON.stringify(
+      samstream
+        ? readFileSync(
+            new URL('../../apple/DemoResources/demo-moon.vtt', import.meta.url),
+            'utf8'
+          )
+        : ''
+    ),
     __APP_COMMIT__: JSON.stringify(buildCommit()),
     __UNFINISHED_LOCALES__: JSON.stringify(await unfinishedLocales()),
     __LICENSES_FILE__: JSON.stringify(LICENSES_FILE),
     __WEBGPU_PLAYER_MODULE__: JSON.stringify(engine.module),
-    __USAGE_STATS__: JSON.stringify(usageStats(standalone)),
+    __USAGE_STATS__: JSON.stringify(samstream ? null : usageStats(standalone)),
     // Set by the TV apps' build: they have no bridge to tell the page.
-    __APP_VERSION__: JSON.stringify(process.env.APP_VERSION || null),
+    __APP_VERSION__: JSON.stringify(
+      lgVersion || process.env.APP_VERSION || null
+    ),
   };
   const pageIcons = process.env.PAGE_ICONS === 'true';
   const source = {
@@ -184,16 +201,31 @@ export default defineConfig(async ({ envMode }) => {
       source,
       tools,
       html: {
-        template: './index.html',
+        template: samstream ? '../../lg/index.html' : './index.html',
         templateParameters: { root: './', icons: pageIcons, splash: true },
       },
       output: {
-        distPath: { root: 'dist-standalone' },
+        distPath: {
+          root: samstream ? 'dist-samstream-webos' : 'dist-standalone',
+        },
         // Relative, since the TV apps load it from their package's files.
         assetPrefix: 'auto',
         copy: [
-          ...BUNDLED_ICONS,
-          ...(pageIcons ? WEB_APP_FILES : []),
+          ...(samstream
+            ? [
+                {
+                  from: '../../apple/Assets/Media.xcassets/BrandMark.imageset/BrandMark@2x.png',
+                  to: 'logo.png',
+                },
+                ...['demo-moon-hd.mp4', 'demo-moon-mkv.mkv', 'NOTICE.md'].map(
+                  (name) => ({
+                    from: '../../apple/DemoResources/' + name,
+                    to: 'sample/' + name,
+                  })
+                ),
+              ]
+            : BUNDLED_ICONS),
+          ...(pageIcons && !samstream ? WEB_APP_FILES : []),
           engine.copy,
         ],
       },

@@ -1,0 +1,43 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1280, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#080812" />
+    <title>SamStream</title>
+    <link rel="icon" href="data:," />
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #080812;
+        color: white;
+      }
+      #splash {
+        position: fixed;
+        inset: 0;
+        background: radial-gradient(ellipse at center, #15132e, #080812 70%);
+        display: grid;
+        place-items: center;
+        z-index: 9999;
+        transition: opacity 0.28s;
+        pointer-events: none;
+      }
+      #splash[data-ending] {
+        opacity: 0;
+      }
+      #splash img {
+        width: 132px;
+        height: 144px;
+        object-fit: contain;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="splash" aria-hidden="true"><img src="./logo.png" alt="" /></div>
+    <div id="root"></div>
+  </body>
+</html>

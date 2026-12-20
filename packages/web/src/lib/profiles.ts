@@ -85,6 +85,7 @@ export function useCanSwitch(): boolean {
   const { client } = useSession();
   const users = usePickableUsers();
   return (
+    __SAMSTREAM_WEBOS__ ||
     (users.data?.length ?? 0) > 1 ||
     (__STANDALONE__ && pickerServers(client.base).length > 0)
   );

@@ -7,6 +7,7 @@ import {
   BiDislike,
   BiGroup,
   BiHeart,
+  BiLayer,
   BiListPlus,
   BiShuffle,
   BiSolidDislike,
@@ -70,9 +71,10 @@ function useOffered(item: BaseItemDto, target?: BaseItemDto) {
       ((type === 'Movie' && item.LocationType !== 'Virtual') ||
         type === 'Series'),
     rating: type === 'Movie' || type === 'Series',
-    'add-to-playlist': type === 'Movie' && playable(item),
+    'add-to-playlist':
+      !__SAMSTREAM_WEBOS__ && type === 'Movie' && playable(item),
     random: type === 'Series',
-    party: type !== 'BoxSet',
+    party: !__SAMSTREAM_WEBOS__ && type !== 'BoxSet',
     'play-on': !!target && !!devices.data?.length,
     drop: canDrop && type === 'Series',
   } satisfies Record<(typeof QUICK)[number], boolean>;
@@ -134,6 +136,23 @@ export function SecondaryActions({
   const offered = useOffered(item, target);
   return (
     <>
+      {__SAMSTREAM_WEBOS__ && target && (
+        <Tooltip
+          trigger={
+            <IconButton
+              data-ui="item-action"
+              data-name="versions"
+              intent="gray-subtle"
+              className="rounded-full"
+              icon={<BiLayer />}
+              aria-label={t`Versions`}
+              onClick={() => picker.open(target, { startMs: resumeMs })}
+            />
+          }
+        >
+          <Trans>Versions</Trans>
+        </Tooltip>
+      )}
       {offered.trailer && (
         <Captioned ui={caption} name="trailer" label={t`Trailer`}>
           <TrailerButton item={item} compact={!!caption} />

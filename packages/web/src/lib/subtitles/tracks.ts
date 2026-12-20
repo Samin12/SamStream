@@ -1,3 +1,4 @@
+import { captionAddress } from '@/samstream/caption';
 import type { JellyfinClient } from '@/lib/jellyfin/client';
 import { firstInLanguages, sameLanguage } from '@/lib/languages';
 import type { MediaStream, SourceInfo } from '@/lib/jellyfin/types';
@@ -86,6 +87,7 @@ export function subtitleUrl(
   const path = original
     ? stream.DeliveryUrl
     : stream.DeliveryUrl.replace(/Stream\.\w+(?=\?|$)/, 'Stream.vtt');
+  if (__SAMSTREAM_WEBOS__) return captionAddress(path, client.base);
   return new URL(client.url(path), window.location.href).toString();
 }
 

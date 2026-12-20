@@ -14,6 +14,7 @@ import { useServerInfo } from '@/lib/jellyfin/server-info';
 import { LicensesSetting } from './_components/licenses';
 import { SettingsCard, SettingsRow } from './_components/settings-card';
 import { DOCS_URL } from './_components/common';
+import { tvSource } from '@/samstream/messages';
 
 const REPO_URL = 'https://github.com/Viren070/AIOStreams';
 
@@ -21,6 +22,7 @@ const REPO_URL = 'https://github.com/Viren070/AIOStreams';
 const DESKTOP_DOWNLOAD_URL = `${REPO_URL}/releases/tag/desktop`;
 
 const links = () => [
+  ...(__SAMSTREAM_WEBOS__ ? [tvSource(__APP_VERSION__ ?? '')] : []),
   {
     name: t`Source code`,
     help: t`Where the app is made, and where to report a problem.`,

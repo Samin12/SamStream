@@ -1,4 +1,5 @@
 import { storedMap } from '@/lib/storage';
+import { compareVersions } from '@/samstream/language';
 import type { PlaybackInfoResponse, SourceInfo } from '@/lib/jellyfin/types';
 
 export interface LastVersion {
@@ -53,9 +54,10 @@ export function isNotice(source: SourceInfo): boolean {
 export function playableSources(
   info: PlaybackInfoResponse | undefined
 ): SourceInfo[] {
-  return ((info?.MediaSources ?? []) as SourceInfo[]).filter(
+  const versions = ((info?.MediaSources ?? []) as SourceInfo[]).filter(
     (s) => !isNotice(s)
   );
+  return __SAMSTREAM_WEBOS__ ? versions.sort(compareVersions) : versions;
 }
 
 /** Notices by the version each came after, `null` for those before them all. */

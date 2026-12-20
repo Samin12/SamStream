@@ -250,10 +250,7 @@ export function WebLayout() {
       onClick: () => navigate(to.favourites()),
     },
     ...(live ? [live] : []),
-    calendar,
-    activity,
-    playlists,
-    together,
+    ...(__SAMSTREAM_WEBOS__ ? [] : [calendar, activity, playlists, together]),
     ...(downloads ? [downloads] : []),
   ];
 
@@ -400,10 +397,10 @@ export function WebLayout() {
                   />
                 )}
                 <VersionPickerProvider>
-                  <RemoteTarget />
+                  {!__SAMSTREAM_WEBOS__ && <RemoteTarget />}
                   <ReminderHost />
                   <RandomPick />
-                  <PlaylistsHost />
+                  {!__SAMSTREAM_WEBOS__ && <PlaylistsHost />}
                   {currentHost().watchNext && <WatchNextSync />}
                   <ItemMenuHost>
                     <GlideLayers name="page">
@@ -454,8 +451,8 @@ export function WebLayout() {
             mini={playback.mini}
           />
         ))}
-      <PartyHost />
-      <RemoteSheet />
+      {!__SAMSTREAM_WEBOS__ && <PartyHost />}
+      {!__SAMSTREAM_WEBOS__ && <RemoteSheet />}
     </>
   );
 }

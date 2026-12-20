@@ -93,7 +93,7 @@ export function useRemoteDevices(
     },
     staleTime: 30_000,
     refetchInterval: opts.pollMs ?? false,
-    enabled: opts.enabled ?? true,
+    enabled: !__SAMSTREAM_WEBOS__ && (opts.enabled ?? true),
   });
 }
 

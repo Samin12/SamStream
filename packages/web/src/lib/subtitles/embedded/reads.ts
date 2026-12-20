@@ -36,7 +36,15 @@ export function rangeReader(
       failed();
       throw new ReadError(String(error), false);
     }
-    if (response.redirected) target = response.url;
+    if (response.redirected) {
+      // A new read recreates the original headers. Never attach them to
+      // another origin after the LG service stripped them on a redirect.
+      target =
+        __SAMSTREAM_WEBOS__ &&
+        new URL(response.url).origin !== new URL(url).origin
+          ? url
+          : response.url;
+    }
     if (response.status === 416) {
       void response.body?.cancel();
       return null;

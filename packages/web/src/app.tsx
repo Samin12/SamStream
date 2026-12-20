@@ -54,6 +54,10 @@ import { InputSetup } from './components/shell/input-setup';
 import { CrashReportDialog } from './components/shell/crash-report';
 import { SplashEnd } from './lib/splash';
 
+const LG = __SAMSTREAM_WEBOS__
+  ? React.lazy(() => import('./samstream/app'))
+  : null;
+
 /** The web app served at the Jellyfin API's `/web`. */
 export default function JellyfinWebApp() {
   React.useEffect(() => {
@@ -87,7 +91,15 @@ export default function JellyfinWebApp() {
           <InputSetup router={webRouter} />
           {shellHost() && <ShellSetup />}
           {currentHost().name === 'desktop' && <WindowControls />}
-          {__STANDALONE__ ? <Standalone /> : <Served />}
+          {LG ? (
+            <React.Suspense fallback={<LoadingOverlay />}>
+              <LG />
+            </React.Suspense>
+          ) : __STANDALONE__ ? (
+            <Standalone />
+          ) : (
+            <Served />
+          )}
         </MotionConfig>
       </ThemeProvider>
     </DirectionProvider>

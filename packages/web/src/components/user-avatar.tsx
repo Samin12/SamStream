@@ -1,6 +1,8 @@
 import React from 'react';
 import { cn } from '@aiostreams/ui/core/styling';
 import { CachedImage } from './cached-image';
+import { Face } from '@/samstream/face';
+import { activeFace } from '@/samstream/scope';
 
 export function UserAvatar({
   name,
@@ -21,7 +23,9 @@ export function UserAvatar({
         className
       )}
     >
-      {src && !failed ? (
+      {__SAMSTREAM_WEBOS__ ? (
+        <Face number={activeFace()} />
+      ) : src && !failed ? (
         <CachedImage
           src={src}
           alt=""

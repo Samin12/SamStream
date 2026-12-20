@@ -1,0 +1,359 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+.lg-stage {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  color: #fff;
+  background: #08080d;
+  font-family: Inter, sans-serif;
+  text-align: left;
+  isolation: isolate;
+  font-size: 21px;
+  line-height: 1.4;
+}
+.lg-welcome {
+  padding: 0 7vw;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(4, 4, 13, 0.98) 0%,
+      rgba(8, 7, 22, 0.8) 35%,
+      rgba(8, 8, 19, 0.04) 73%
+    ),
+    linear-gradient(
+      0deg,
+      #06060c 0%,
+      rgba(16, 12, 50, 0.18) 43%,
+      transparent 80%
+    ),
+    url('../../../../apple/DemoResources/demo-moon-backdrop.jpg') right
+      center/cover no-repeat;
+}
+.lg-wordmark {
+  position: absolute;
+  top: 7vh;
+  left: 7vw;
+  display: flex;
+  gap: 13px;
+  align-items: center;
+  color: #fff;
+  font-size: 33px;
+  letter-spacing: -0.042em;
+  font-weight: 700;
+}
+.lg-wordmark img {
+  width: 39px;
+}
+.lg-intro {
+  max-width: 620px;
+  margin-top: 32px;
+}
+.lg-stage h1 {
+  color: #fff;
+  margin: 0 0 19px;
+  font-size: 54px;
+  line-height: 1.11;
+  font-weight: 700;
+  letter-spacing: -0.047em;
+}
+.lg-stage p {
+  color: #cfcedd;
+  font-size: 22px;
+  font-weight: 400;
+  line-height: 1.44;
+  text-wrap: pretty;
+}
+.lg-intro p {
+  max-width: 492px;
+}
+.lg-intro p strong {
+  color: white;
+  font-weight: 600;
+}
+.lg-controls {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 35px;
+}
+.lg-stage button,
+.lg-stage input {
+  color: #fff;
+  border: 1px solid #ffffff40;
+  background-color: #ffffff17;
+  padding: 0 26px;
+  min-height: 55px;
+  font-size: 19px;
+  font-weight: 600;
+  border-radius: 100px;
+  letter-spacing: -0.022em;
+  outline-offset: 5px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.14s,
+    color 0.14s,
+    transform 0.14s;
+}
+.lg-stage button:hover {
+  background-color: #ffffff30;
+}
+.lg-stage button.lg-primary {
+  background: #fcfbff;
+  color: #121025;
+}
+.lg-stage button.lg-primary span {
+  margin-left: 20px;
+  font-size: 23px;
+  line-height: 1;
+}
+.lg-stage button.lg-primary:hover {
+  background: #ded9ff;
+}
+.lg-stage button.lg-danger {
+  color: #ffaaa4;
+}
+.lg-stage :is(button, input):focus {
+  outline: 3px solid #beb4ff !important;
+  outline-offset: 4px !important;
+}
+.lg-stage input {
+  background-color: #0e0e19ee;
+  text-align: left;
+  font-weight: 400;
+  border-radius: 13px;
+  cursor: text;
+  font-size: 21px;
+  margin-top: 24px;
+  padding: 14px 18px;
+  width: 600px;
+}
+.lg-stage .lg-server {
+  margin-top: 40px;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 6px 8px;
+  margin-left: -8px;
+  border-radius: 10px;
+  border: none;
+  background: none;
+  min-height: 32px;
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: -0.012em;
+  color: #c0c1d1;
+}
+.lg-server span:first-child {
+  max-width: 395px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lg-server span:last-child {
+  border-left: 1px solid #ffffff40;
+  padding-left: 15px;
+  color: #c5baff;
+  font-weight: 600;
+}
+.lg-credit {
+  position: absolute;
+  bottom: 6vh;
+  right: 6vw;
+  color: #a1a0b3;
+  font-size: 14px;
+}
+.lg-credit i {
+  display: inline-block;
+  width: 3px;
+  height: 3px;
+  background: currentColor;
+  border-radius: 50%;
+  margin: 0 6px 3px;
+}
+.lg-code {
+  display: flex;
+  margin-top: 30px;
+  gap: 9px;
+}
+.lg-code b {
+  width: 68px;
+  font-size: 48px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  line-height: 84px;
+  border-radius: 13px;
+  border: 1px solid #ffffff29;
+  background: linear-gradient(#302e47e6, #201f31e6);
+}
+.lg-code b:nth-child(3) {
+  margin-right: 13px;
+}
+.lg-note {
+  font-size: 18px;
+  color: #c5c3d4;
+}
+.lg-warning {
+  color: #ffb9af;
+  margin-top: 20px;
+  font-size: 18px;
+}
+.lg-profiles {
+  background:
+    radial-gradient(ellipse at 50% 0%, #20193f, transparent 60%), #08080e;
+  justify-content: center;
+  text-align: center;
+}
+.lg-profiles section {
+  padding-top: 44px;
+}
+.lg-profiles h1 {
+  font-size: 45px;
+  margin-bottom: 12px;
+}
+.lg-profiles .lg-controls {
+  justify-content: center;
+}
+.lg-profiles .lg-fine {
+  margin-top: 25px;
+  color: #a6a5b8;
+  font-size: 17px;
+}
+.lg-viewers,
+.lg-faces {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 26px;
+  margin: 47px 0;
+}
+.lg-viewers button,
+.lg-faces button {
+  width: 150px;
+  padding: 0;
+  border-radius: 27px;
+  background: none;
+  border: none;
+  text-align: center;
+}
+.lg-face {
+  display: grid;
+  place-items: center;
+  border-radius: 27px;
+  width: 100%;
+  aspect-ratio: 1;
+  box-shadow: inset 0 2px 1px #ffffff30;
+  transition: transform 0.16s;
+}
+.lg-face svg {
+  width: 89%;
+}
+.lg-plus {
+  background-color: #242330;
+  color: #d4d0ee;
+  font-size: 80px;
+  font-weight: 400;
+}
+.lg-viewers button span:not(.lg-face),
+.lg-viewers button small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lg-viewers button span:not(.lg-face) {
+  font-size: 22px;
+  margin-top: 18px;
+}
+.lg-viewers button small {
+  margin-top: 2px;
+  color: #aba9ba;
+  font-size: 15px;
+  font-weight: 400;
+}
+.lg-stage :is(.lg-viewers, .lg-faces) button:is(:hover, :focus) {
+  outline: none !important;
+  background: transparent;
+}
+.lg-stage :is(.lg-viewers, .lg-faces) button:is(:hover, :focus) .lg-face {
+  transform: scale(1.045);
+  outline: 4px solid white;
+  outline-offset: 4px;
+}
+.lg-faces {
+  margin: 34px 0 12px;
+}
+.lg-faces button {
+  width: 82px;
+}
+.lg-faces .lg-face {
+  border-radius: 16px;
+}
+.lg-faces [aria-pressed='true'] .lg-face {
+  box-shadow:
+    0 0 0 4px #aa98ff,
+    0 0 25px #977fff80;
+}
+.lg-profiles input {
+  width: 530px;
+  text-align: center;
+}
+.lg-sample {
+  justify-content: center;
+  background-color: black;
+}
+.lg-sample video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.lg-sample section {
+  position: absolute;
+  inset: 0 0 auto;
+  padding: 32px 5vw 80px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: linear-gradient(#050509ea, transparent);
+}
+.lg-sample .lg-controls {
+  margin: 0;
+}
+.lg-sample button {
+  background: #13131cde;
+  min-height: 46px;
+  font-size: 18px;
+}
+.lg-sample h2 {
+  font-size: 26px;
+  font-weight: 600;
+}
+.lg-sample h2 small {
+  margin-left: 14px;
+  font-size: 17px;
+  color: #dddbeb;
+  font-weight: 400;
+}
+.lg-sample p {
+  position: absolute;
+  font-size: 27px;
+  max-width: 75%;
+  text-align: center;
+}
+.lg-caption {
+  position: absolute;
+  bottom: 9vh;
+  font-size: 29px;
+  font-weight: 600;
+  border-radius: 6px;
+  text-align: center;
+  background: #000b;
+  padding: 5px 14px;
+  white-space: pre-line;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lg-stage button,
+  .lg-face {
+    transition: none;
+  }
+}

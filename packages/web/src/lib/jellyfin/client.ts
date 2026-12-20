@@ -7,7 +7,8 @@ import { appBridge } from '@/lib/hosts/shell/bridge';
 // The apps are their own clients, on the device they run on.
 const shell = appBridge();
 const CLIENT_NAME = clientName();
-const CLIENT_VERSION = shell?.version ?? '1.0.0';
+const CLIENT_VERSION =
+  (__SAMSTREAM_WEBOS__ ? __APP_VERSION__ : shell?.version) ?? '1.0.0';
 const DEVICE_KEY = 'aiostreams-web-device';
 
 type QueryValue = string | number | boolean | string[] | null | undefined;
@@ -22,6 +23,7 @@ export function apiBase(): string {
 
 /* eslint-disable lingui/no-unlocalized-strings -- names the server lists devices by */
 function clientName(): string {
+  if (__SAMSTREAM_WEBOS__) return 'SamStream';
   if (!shell) {
     const host = currentHost().name;
     if (host === 'webos') return 'AIOStreams webOS';

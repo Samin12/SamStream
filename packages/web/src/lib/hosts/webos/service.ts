@@ -1,5 +1,7 @@
 /** Packaged from `packages/smart-tv/webos-service`. */
-const SERVICE = 'luna://io.github.viren070.aiostreams.service/fetch';
+const SERVICE = __SAMSTREAM_WEBOS__
+  ? 'luna://com.saminyasar.samstream.service/fetch'
+  : 'luna://io.github.viren070.aiostreams.service/fetch';
 
 interface PalmServiceBridge {
   onservicecallback: ((message: string) => void) | null;
@@ -47,7 +49,12 @@ export function serviceFetch(
   init: { method?: string; headers: Record<string, string>; body?: string }
 ): Promise<Response> {
   const Bridge = window.PalmServiceBridge;
-  if (missing || !Bridge) return fetch(url, init);
+  const fallback = () =>
+    __SAMSTREAM_WEBOS__ &&
+    Object.keys(init.headers).some((k) => k.toLowerCase() !== 'range')
+      ? fetch(url, { ...init, redirect: 'error' })
+      : fetch(url, init);
+  if (missing || !Bridge) return fallback();
   return new Promise((resolve, reject) => {
     const bridge = new Bridge();
     let body: ReadableStreamDefaultController<Uint8Array> | null = null;
@@ -77,7 +84,7 @@ export function serviceFetch(
         if (started) return body?.error(error);
         if (answer.fetchFailed) return reject(error);
         missing = true;
-        return fetch(url, init).then(resolve, reject);
+        return fallback().then(resolve, reject);
       }
       if (!started) {
         started = true;

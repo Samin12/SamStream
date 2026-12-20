@@ -302,7 +302,7 @@ function ItemMenuContent({ item, onPage, onDetails, offerDrop }: MenuTarget) {
         {onPage ? item.Name : itemTitle(item)}
       </ContextMenuLabel>
       {playable && <PlayEntries item={item} />}
-      {playable && !channel && (
+      {!__SAMSTREAM_WEBOS__ && playable && !channel && (
         <ContextMenuItem
           data-name="add-to-playlist"
           onSelect={() => openAddToPlaylist([item])}

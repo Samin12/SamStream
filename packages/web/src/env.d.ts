@@ -3,6 +3,10 @@
 /** True in the standalone build, which picks its server instead of being served by one. */
 declare const __STANDALONE__: boolean;
 
+/** Only the separate SamStream package for LG TVs. */
+declare const __SAMSTREAM_WEBOS__: boolean;
+declare const __SAMSTREAM_SAMPLE_VTT__: string;
+
 /** The commit this build comes from, with its date. */
 declare const __APP_COMMIT__: string;
 

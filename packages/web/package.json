@@ -8,6 +8,8 @@
     "dev:standalone": "rsbuild dev --env-mode standalone",
     "build": "rsbuild build",
     "build:standalone": "rsbuild build --env-mode standalone",
+    "build:samstream-webos": "rsbuild build --env-mode samstream-webos",
+    "i18n:samstream-webos": "lingui extract --config lingui.samstream.config.ts --clean --overwrite",
     "typecheck": "tsc --noEmit",
     "preview": "rsbuild preview",
     "lint": "eslint src",

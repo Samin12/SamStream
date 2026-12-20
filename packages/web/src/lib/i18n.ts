@@ -157,6 +157,10 @@ export async function activate(requested: string): Promise<void> {
       locale = SOURCE_LOCALE;
     }
   }
+  if (__SAMSTREAM_WEBOS__) {
+    const tv = await import('../samstream/locales/en-GB.po');
+    messages = { ...tv.messages, ...messages };
+  }
   // Another language was chosen while this one loaded.
   if (latest !== requested) return;
   formatTag = formatTagFor(locale);

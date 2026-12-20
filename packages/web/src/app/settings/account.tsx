@@ -14,6 +14,8 @@ import {
 import { useSession } from '@/lib/jellyfin/session';
 import { useOwnAvatar } from '@/lib/jellyfin/history';
 import { useCanSwitch } from '@/lib/profiles';
+import { primaryViewer } from '@/samstream/scope';
+import { profileHelp } from '@/samstream/messages';
 import { configureUrl } from '@/lib/paths';
 import { serverAddress } from '@/lib/jellyfin/servers';
 import { settings, useSetting } from '@/lib/settings';
@@ -27,7 +29,10 @@ export function AccountSection() {
   const avatar = useOwnAvatar();
   const several = useCanSwitch();
   const [askWho, setAskWho] = useSetting(settings.account.askWho);
-  const configure = configureUrl(client.base, info);
+  const configure = __SAMSTREAM_WEBOS__
+    ? null
+    : configureUrl(client.base, info);
+  const main = !__SAMSTREAM_WEBOS__ || primaryViewer();
   const confirmSignOut = useConfirmationDialog({
     title: t`Sign out`,
     description: __STANDALONE__
@@ -39,6 +44,7 @@ export function AccountSection() {
   const button = 'w-full rounded-full sm:w-auto';
   const quickConnect = useQuery({
     queryKey: ['jf-quick-connect-enabled', client.base],
+    enabled: main,
     queryFn: () =>
       client.get<boolean>('/QuickConnect/Enabled').catch(() => false),
     staleTime: 5 * 60_000,
@@ -61,18 +67,24 @@ export function AccountSection() {
             </span>
           }
         >
-          <Button
-            intent="gray-outline"
-            className={button}
-            onClick={() => confirmSignOut.open()}
-          >
-            <Trans>Sign out</Trans>
-          </Button>
+          {main && (
+            <Button
+              intent="gray-outline"
+              className={button}
+              onClick={() => confirmSignOut.open()}
+            >
+              <Trans>Sign out</Trans>
+            </Button>
+          )}
         </SettingsRow>
         {several && (
           <SettingsRow
             label={t`Switch profile`}
-            help={t`Watch as someone else on this configuration. A profile with a PIN needs it again after switching away.`}
+            help={
+              __SAMSTREAM_WEBOS__
+                ? profileHelp()
+                : t`Watch as someone else on this configuration. A profile with a PIN needs it again after switching away.`
+            }
           >
             <Button
               intent="gray-outline"
@@ -83,7 +95,7 @@ export function AccountSection() {
             </Button>
           </SettingsRow>
         )}
-        {changeServer && (
+        {main && changeServer && (
           <SettingsRow label={t`Server`} help={serverAddress(client.base)}>
             <Button
               intent="gray-outline"
@@ -94,7 +106,7 @@ export function AccountSection() {
             </Button>
           </SettingsRow>
         )}
-        {quickConnect.data && (
+        {main && quickConnect.data && (
           <SettingsRow
             label={t`Quick Connect`}
             help={t`Sign another device in as you, with the code it shows.`}
@@ -123,7 +135,7 @@ export function AccountSection() {
           </SettingsRow>
         )}
       </SettingsCard>
-      {several && (
+      {several && !__SAMSTREAM_WEBOS__ && (
         <SettingsCard
           name="who-s-watching"
           title={t`Who's watching`}

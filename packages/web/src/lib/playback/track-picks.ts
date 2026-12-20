@@ -18,6 +18,7 @@ import {
   type PlaybackPrefs,
 } from '@/lib/jellyfin/user-config';
 import { audioTypes, betterAudioFor } from './audio-tracks';
+import { dialoguePool } from '@/samstream/language';
 import type { EngineTrack, ServerSubtitle } from './engine';
 
 /**
@@ -67,9 +68,13 @@ export function chooseTracks(
 ): TrackPicks {
   const audio = tracks.filter((t) => t.type === 'audio');
   const decoded = audio.filter((t) => !t.unplayable);
-  const audioPool = decoded.length ? decoded : audio;
+  const available = decoded.length ? decoded : audio;
   const subtitles = tracks.filter((t) => t.type === 'subtitle');
   const codes = audioCodes(prefs, source);
+  const audioPool =
+    __SAMSTREAM_WEBOS__ && prefs.PlayDefaultAudioTrack === false
+      ? dialoguePool(available, codes, sameLanguage)
+      : available;
   let { audio: audioId, subtitle: subtitleId } = current;
   const wantedAudio = firstInLanguages(codes, audioPool, (t) => t.lang);
   // The file's own rank before the server's.

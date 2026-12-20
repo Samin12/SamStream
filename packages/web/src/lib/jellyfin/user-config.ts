@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useSettingsLayer } from '@/lib/settings';
 import { useSession } from './session';
+import { DEFAULT_PLAYBACK } from '@/samstream/defaults';
 import type { UserDto } from './types';
 
 export type SubtitleMode =
@@ -72,9 +73,11 @@ export function usePlaybackPrefs() {
       void queryClient.invalidateQueries({ queryKey });
     },
   });
-  const prefs = (query.data ?? {}) as PlaybackPrefs;
+  const prefs = (query.data ??
+    (__SAMSTREAM_WEBOS__ ? DEFAULT_PLAYBACK : {})) as PlaybackPrefs;
   // A server can keep a user from changing their own configuration.
-  const locked = user.Policy?.EnableUserPreferenceAccess === false;
+  const locked =
+    !__SAMSTREAM_WEBOS__ && user.Policy?.EnableUserPreferenceAccess === false;
   return {
     prefs,
     isLoading: query.isLoading,

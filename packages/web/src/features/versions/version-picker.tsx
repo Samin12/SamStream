@@ -26,6 +26,7 @@ import {
   playableSources,
 } from '@/lib/playback/sources';
 import { usePlay } from '@/features/player/use-play';
+import { automaticVersion } from '@/samstream/language';
 import { currentHost } from '@/lib/hosts';
 import { useRestoreFocus } from '@/lib/input';
 import { airsLater, itemSubtitle, itemTitle, ticksToMs } from '@/lib/format';
@@ -78,7 +79,8 @@ const LIST_WAIT_MS = 350;
 
 const onlyVersion = (info: PlaybackInfoResponse | undefined) => {
   const sources = playableSources(info);
-  return sources.length === 1 ? sources[0] : undefined;
+  if (sources.length !== 1) return undefined;
+  return __SAMSTREAM_WEBOS__ ? automaticVersion(sources) : sources[0];
 };
 
 const isLive = (item: BaseItemDto) =>
@@ -196,9 +198,12 @@ export function VersionPickerProvider({
       const { replace, playlist } = opts;
       const last = opts.version
         ? { id: opts.version }
-        : rememberedVersion(item, startMs);
+        : __SAMSTREAM_WEBOS__
+          ? lastVersions.get(item.Id!)
+          : rememberedVersion(item, startMs);
       // The player page finds the version itself, and lists them if it is gone.
       if (
+        (!__SAMSTREAM_WEBOS__ || opts.version || isLive(item)) &&
         !currentHost().play &&
         chosenPlayer().kind !== 'link' &&
         party.state()?.status !== 'live'
@@ -210,9 +215,17 @@ export function VersionPickerProvider({
       }
       const notice = toast.loading(t`Finding a version…`);
       try {
-        const info = await queryClient.fetchQuery(infoOptions(item.Id!));
+        const info = await queryClient.fetchQuery({
+          ...infoOptions(item.Id!),
+          // Revalidate a remembered version instead of opening a stale stream.
+          ...(__SAMSTREAM_WEBOS__ && last && { staleTime: 0 }),
+        });
         const sources = playableSources(info);
-        const source = findVersion(sources, last) ?? sources[0];
+        const matched = findVersion(sources, last);
+        const source =
+          __SAMSTREAM_WEBOS__ && !opts.version && !isLive(item)
+            ? automaticVersion(sources, matched)
+            : (matched ?? sources[0]);
         if (!source) setRequest({ item, startMs, replace, playlist });
         else
           await playVersion(item, {

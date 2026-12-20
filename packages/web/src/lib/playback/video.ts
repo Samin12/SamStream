@@ -1,6 +1,12 @@
 import { t } from '@lingui/core/macro';
+import { subtitleError } from '@/samstream/messages';
+import { toast } from 'sonner';
+import { captionText } from '@/samstream/caption';
+import { parseSubtitle } from '@/lib/subtitles/cues';
+import { preferredSubtitle } from '@/lib/subtitles/tracks';
 import type React from 'react';
 import { currentHost } from '@/lib/hosts';
+import { audioFacts, audioMetadata, trackLanguage } from '@/samstream/language';
 import type { VideoFit } from '@/lib/settings';
 import {
   embeddedSubtitles,
@@ -109,6 +115,7 @@ function declinesLink(el: HTMLVideoElement, url: string): boolean {
 }
 
 interface AudioTrack {
+  kind?: string;
   enabled: boolean;
   label: string;
   language: string;
@@ -256,6 +263,10 @@ export function videoEngine(
     const listTracks = () => {
       const audio = video.current && audioTracksOf(video.current);
       const audioTracks = audio ? listed(audio) : [];
+      const metadata =
+        __SAMSTREAM_WEBOS__ && file
+          ? audioMetadata(file.source, audioTracks.length)
+          : [];
       const tracks: EngineTrack[] = [
         ...audioTracks.map((t, i) => ({
           id: String(i),
@@ -263,8 +274,14 @@ export function videoEngine(
           label: ownTrackLabel(t.label, t.language, i + 1),
           lang: t.language,
           title: t.label,
+          ...(__SAMSTREAM_WEBOS__ && audioFacts(t, metadata[i])),
         })),
-        ...ownTracks.map(ownSubtitleTrack),
+        ...ownTracks.map((t, i) => {
+          const track = ownSubtitleTrack(t, i);
+          if (__SAMSTREAM_WEBOS__)
+            track.lang = trackLanguage(t.language, t.name);
+          return track;
+        }),
         ...files.map(({ id, label }) => ({
           id,
           type: 'subtitle' as const,
@@ -272,13 +289,68 @@ export function videoEngine(
           external: true,
         })),
       ];
-      emit({ type: 'tracks', tracks });
+      // webOS may discover a better track after playback starts. Report
+      // the old selection first so it cannot overwrite that new choice.
+      if (!__SAMSTREAM_WEBOS__) emit({ type: 'tracks', tracks });
       const on = audioTracks.findIndex((t) => t.enabled);
       set({ audio: on < 0 ? null : String(on) });
+      if (__SAMSTREAM_WEBOS__) emit({ type: 'tracks', tracks });
     };
     const onTrackLoad = () => {
       placeCues();
       shiftCues();
+    };
+    const failedCaptions = new Set<string>();
+    const showServerText = (el: HTMLVideoElement, subtitle: ServerSubtitle) => {
+      if (ownText?.el !== el)
+        ownText = { el, track: el.addTextTrack('subtitles') };
+      const { track } = ownText;
+      const pending = new AbortController();
+      stopOwnText = () => pending.abort();
+      const request =
+        currentHost().fetchFile ??
+        ((url, init) =>
+          fetch(url, { ...init, credentials: 'omit', redirect: 'error' }));
+      void captionText(subtitle.url, request, pending.signal)
+        .then((text) => {
+          if (pending.signal.aborted) return;
+          const cues = parseSubtitle(text).filter(
+            (cue) => cue.endMs > cue.startMs
+          );
+          if (!cues.length || cues.length > 30_000)
+            throw new Error('Invalid subtitles');
+          track.mode = 'hidden';
+          for (const cue of cues) {
+            track.addCue(
+              new VTTCue(
+                cue.startMs / 1000,
+                cue.endMs / 1000,
+                cueText(cue.text)
+              )
+            );
+          }
+          onTrackLoad();
+          track.mode = 'showing';
+        })
+        .catch(() => {
+          if (pending.signal.aborted) return;
+          failedCaptions.add(subtitle.id);
+          const next =
+            subtitle.lang &&
+            preferredSubtitle(
+              subtitles
+                .filter((s) => !failedCaptions.has(s.id))
+                .map((s) => ({ ...s.stream, id: s.id })),
+              {
+                ...file?.prefs,
+                SubtitleMode: 'Always',
+                SubtitleLanguages: [subtitle.lang],
+              }
+            );
+          if (next) return setSubtitle(next.id);
+          setSubtitle(null);
+          toast.error(subtitleError());
+        });
     };
     const setSubtitle = (id: string | null) => {
       const at = subtitles.findIndex((s) => s.id === id);
@@ -303,6 +375,8 @@ export function videoEngine(
       const own = picked.own;
       if (!picked.drawn && el && own && embedded && own.kind !== 'pgs')
         showOwnText(el, embedded, own.number);
+      if (__SAMSTREAM_WEBOS__ && !picked.drawn && el && picked.server)
+        showServerText(el, picked.server);
       const shown = layer ? undefined : elements[at];
       if (shown && shown.readyState >= HTMLTrackElement.LOADED) {
         const fresh = shown.cloneNode() as HTMLTrackElement;
@@ -342,8 +416,11 @@ export function videoEngine(
         element = el;
         file = next;
         subtitles = next.subtitles;
+        failedCaptions.clear();
         delayMs = next.subtitleDelayMs;
-        elements = subtitles.map((s) => trackElement(el, s));
+        elements = __SAMSTREAM_WEBOS__
+          ? []
+          : subtitles.map((s) => trackElement(el, s));
         if (next.volume) {
           el.volume = Math.min(1, next.volume.volume);
           el.muted = next.volume.muted;
@@ -363,7 +440,9 @@ export function videoEngine(
         }
         const loaded = () => {
           const reading = embedded;
-          if (!reading) return emit({ type: 'loaded' });
+          // LG can apply dialogue as soon as the TV exposes it, then pick up
+          // embedded captions when the background reader finishes.
+          if (!reading || __SAMSTREAM_WEBOS__) return emit({ type: 'loaded' });
           void reading.listed().then(() => {
             if (embedded === reading) emit({ type: 'loaded' });
           });
@@ -498,11 +577,12 @@ export function videoEngine(
       setSubtitles(next) {
         const el = video.current;
         if (!file || !el) return;
-        for (const s of next.slice(subtitles.length)) {
-          const track = trackElement(el, s);
-          track.addEventListener('load', onTrackLoad);
-          elements.push(track);
-        }
+        if (!__SAMSTREAM_WEBOS__)
+          for (const s of next.slice(subtitles.length)) {
+            const track = trackElement(el, s);
+            track.addEventListener('load', onTrackLoad);
+            elements.push(track);
+          }
         subtitles = next;
       },
       setSubtitleDelay(ms) {

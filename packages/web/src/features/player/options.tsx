@@ -763,7 +763,7 @@ export function OptionButtons({
         />
       )}
       {player.fit && <FitButton notice={notice} />}
-      {onParty && (
+      {onParty && !__SAMSTREAM_WEBOS__ && (
         <ControlButton
           name="party"
           label={

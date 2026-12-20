@@ -37,9 +37,9 @@ function showOf(item: BaseItemDto): string | undefined {
   if (item.Type === 'Program') return item.ChannelId ?? undefined;
 }
 
-/** Live TV starts without subtitles, whatever the user's languages. */
+/** Live TV starts without subtitles unless the LG viewer has requested them. */
 const settingsFor = (prefs: PlaybackPrefs, item: BaseItemDto): PlaybackPrefs =>
-  item.Type === 'TvChannel' || item.Type === 'Program'
+  !__SAMSTREAM_WEBOS__ && (item.Type === 'TvChannel' || item.Type === 'Program')
     ? { ...prefs, SubtitleMode: 'None' }
     : prefs;
 

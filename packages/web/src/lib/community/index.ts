@@ -29,6 +29,7 @@ export interface CheckResult {
 
 /** The app's own release in the desktop, Android and TV apps; the server's in a browser. */
 export function appTag(serverTag: string | null): string | null {
+  if (__SAMSTREAM_WEBOS__) return null;
   const bridge = appBridge();
   if (bridge) {
     return `${bridge.platform === 'android' ? 'android' : 'desktop'}-v${bridge.version}`;

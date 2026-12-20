@@ -1,4 +1,8 @@
 import React from 'react';
+import { languageToIso6392B } from '@aiostreams/core/src/utils/languages';
+import { sameLanguage } from '@/lib/languages';
+import { languageRank } from '@/samstream/language';
+import { usePlaybackPrefs, type PlaybackPrefs } from './user-config';
 import {
   queryOptions,
   useMutation,
@@ -46,6 +50,7 @@ const LISTED_FIELDS = [
   'Path',
   'RunTimeTicks',
   'aiostreams',
+  ...(__SAMSTREAM_WEBOS__ ? ['MediaStreams', 'Container'] : []),
 ];
 /* eslint-enable lingui/no-unlocalized-strings */
 
@@ -65,6 +70,7 @@ export async function requestPlaybackInfo(
     full?: boolean;
     maxBitrate?: number;
     addonSubtitles?: boolean;
+    preferences?: PlaybackPrefs;
   } = {}
 ): Promise<PlaybackInfoResponse> {
   const support = opts.support ?? playerSupport();
@@ -106,13 +112,33 @@ export async function requestPlaybackInfo(
       AudioStreamIndex: named.DefaultAudioStreamIndex,
       SubtitleStreamIndex: -1,
     });
-  return { ...info, MediaSources: info.MediaSources?.map(withOwnId) };
+  const prefs = opts.preferences;
+  const sources = info.MediaSources?.map(withOwnId);
+  if (__SAMSTREAM_WEBOS__ && prefs && sources) {
+    const same = (code: string, tag: string) =>
+      sameLanguage(code, languageToIso6392B(tag) ?? tag);
+    return {
+      ...info,
+      MediaSources: sources.map((source) => ({
+        ...source,
+        samstreamRank: languageRank(source, prefs, same),
+      })),
+    };
+  }
+  return { ...info, MediaSources: sources };
 }
+
+// Only the TV build ranks each list for the active viewer. Other clients
+// don't need an extra configuration subscription or a different query key.
+const useVersionPreferences = __SAMSTREAM_WEBOS__
+  ? usePlaybackPrefs
+  : () => ({ prefs: undefined });
 
 function usePlaybackInfoRequest() {
   const { client, user } = useSession();
   const maxBitrate = useMaxBitrate();
-  return React.useCallback(
+  const { prefs } = useVersionPreferences();
+  const request = React.useCallback(
     (
       itemId: string,
       opts: {
@@ -126,15 +152,17 @@ function usePlaybackInfoRequest() {
     ) =>
       requestPlaybackInfo(client, user.Id!, itemId, {
         ...opts,
+        preferences: prefs,
         // Only playing a version takes the cap, which a list never shows.
         maxBitrate: opts.sourceId ? maxBitrate : undefined,
       }),
-    [client, user.Id, maxBitrate]
+    [client, user.Id, maxBitrate, prefs]
   );
+  return { request, prefs };
 }
 
 export function usePlaybackInfoOptions() {
-  const request = usePlaybackInfoRequest();
+  const { request, prefs } = usePlaybackInfoRequest();
   const key = useKey();
   const maxBitrate = useMaxBitrate();
   const [p2p] = useSetting(settings.p2p.enabled);
@@ -157,11 +185,20 @@ export function usePlaybackInfoOptions() {
           ...(sourceId && maxBitrate ? [maxBitrate] : []),
           ...(p2p ? ['p2p'] : []),
           ...(usenet ? ['usenet'] : []),
+          ...(prefs
+            ? [
+                prefs.AudioLanguages?.[0] ?? prefs.AudioLanguagePreference,
+                prefs.PlayDefaultAudioTrack,
+                prefs.SubtitleLanguages?.[0] ??
+                  prefs.SubtitleLanguagePreference,
+                prefs.SubtitleMode,
+              ]
+            : []),
         ],
         queryFn: () => request(itemId, { sourceId, ...opts }),
         staleTime: 10 * 60_000,
       }),
-    [key, request, maxBitrate, p2p, usenet]
+    [key, request, maxBitrate, p2p, usenet, prefs]
   );
 }
 
@@ -186,7 +223,7 @@ export function usePlaybackInfo(
   } = {}
 ) {
   const options = usePlaybackInfoOptions();
-  const request = usePlaybackInfoRequest();
+  const { request } = usePlaybackInfoRequest();
   return useQuery({
     ...options(itemId, opts.sourceId, { purpose: opts.purpose }),
     ...(opts.kept && {
@@ -239,7 +276,7 @@ export function useLaterSubtitles(
 
 export function useRefreshPlaybackInfo(itemId: string, purpose?: Purpose) {
   const queryClient = useQueryClient();
-  const request = usePlaybackInfoRequest();
+  const { request } = usePlaybackInfoRequest();
   const options = usePlaybackInfoOptions();
   return useMutation({
     mutationFn: () => request(itemId, { refresh: true, purpose }),

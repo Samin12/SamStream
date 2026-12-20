@@ -44,6 +44,8 @@ expect_failure() {
 
 git init -q -b main upstream
 mkdir -p upstream/packages/server/src/routes/jellyfin
+mkdir -p upstream/packages/smart-tv/webos-service
+echo first > upstream/packages/smart-tv/webos-service/service.js
 echo first > upstream/packages/server/src/routes/jellyfin/users.ts
 git -C upstream add .
 git -C upstream commit -qm 'AIOStreams baseline'
@@ -69,9 +71,11 @@ expect_failure "Expected GitHub repository Viren070/AIOStreams" "$tool" --check
 git remote set-url upstream https://github.com/Viren070/AIOStreams.git
 
 echo updated >> "$LAB/upstream/packages/server/src/routes/jellyfin/users.ts"
+echo updated >> "$LAB/upstream/packages/smart-tv/webos-service/service.js"
 git -C "$LAB/upstream" commit -qam 'Change API fixture'
 report=$("$tool" --check)
 [[ "$report" == *"new commits relative to local main: 1"* && "$report" == *"jellyfin/users.ts"* ]]
+[[ "$report" == *"webos-service/service.js"* && "$report" == *"lg/README.md"* ]]
 [[ "$(git rev-parse HEAD)" = "$start" && -z "$(git status --porcelain)" ]]
 echo dirty >> apple/Package.swift
 expect_failure "working tree must be clean" "$tool" --merge
@@ -107,6 +111,12 @@ expect_failure "Merge stopped" "$tool" --merge
 [[ "$(git diff --name-only --diff-filter=U)" = NOTICE.md ]]
 git merge --abort
 git switch -q main
+mkdir "$LAB/upstream/lg"
+echo overlap > "$LAB/upstream/lg/README.md"
+git -C "$LAB/upstream" add .
+git -C "$LAB/upstream" commit -qm 'LG tree overlap'
+expect_failure "AIOStreams changed a SamStream LG directory" "$tool" --merge
+[[ "$(git branch --show-current)" = main && -z "$(git status --porcelain)" ]]
 mkdir "$LAB/upstream/apple"
 echo overlap > "$LAB/upstream/apple/new-file"
 git -C "$LAB/upstream" add .

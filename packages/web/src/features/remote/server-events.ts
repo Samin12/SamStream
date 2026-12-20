@@ -38,7 +38,7 @@ export function useServerEvents(playing: boolean): void {
   const held = React.useRef(false);
   React.useEffect(() => {
     const token = client.token;
-    if (!token) return;
+    if (!token || __SAMSTREAM_WEBOS__) return;
     let socket: WebSocket | undefined;
     let closed = false;
     let failures = 0;

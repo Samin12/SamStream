@@ -39,6 +39,12 @@ import { usePlayheadWriter } from './playhead';
 import { thumbnailFeed } from './thumbnails';
 import { chooseTracks, serverFacts, trackFacts } from './track-picks';
 import { createLive } from '@/lib/live-value';
+import { serverCaption } from '@/samstream/caption';
+import {
+  trackLanguage,
+  tracksChanged,
+  respectManualPicks,
+} from '@/samstream/language';
 import { copyOf, shownSubtitle, useSubtitleTiming } from './subtitle-timing';
 
 /** An end of file this far before the duration is a stream that gave out, not the end. */
@@ -59,11 +65,22 @@ function serverSubtitles(
   return streams
     .filter((s) => !ownSubtitles || s.IsExternal)
     .flatMap((stream, i) => {
+      if (__SAMSTREAM_WEBOS__) {
+        stream = {
+          ...stream,
+          Language: trackLanguage(
+            stream.Language,
+            stream.Title || stream.DisplayTitle
+          ),
+        };
+      }
       const url = urlOf ? urlOf(stream) : subtitleUrl(client, stream);
       const assUrl =
-        !urlOf && stream.Codec === 'ass'
+        !__SAMSTREAM_WEBOS__ && !urlOf && stream.Codec === 'ass'
           ? subtitleUrl(client, stream, { original: true })
           : null;
+      if (__SAMSTREAM_WEBOS__ && (!url || !serverCaption(url, client.base)))
+        return [];
       return url
         ? [
             {
@@ -253,17 +270,27 @@ export function usePlayer(
   });
 
   const settingsPick = React.useRef<string | null>(null);
+  const manual = React.useRef<{ audio?: string; subtitle?: string | null }>({});
   const pickTracks = (subtitleOnly = false) => {
     const { tracks, audio, subtitle } = live.current;
     const shown = shownSubtitle(tracks, subtitle, timing.retimed);
-    const picks = chooseTracks(
+    const current = { audio, subtitle: shown };
+    const chosen = chooseTracks(
       tracks,
       latestServers.current,
-      { audio, subtitle: shown },
+      current,
       latest.current.prefs,
       latest.current.source,
       !!engine.picksTracks
     );
+    const picks = __SAMSTREAM_WEBOS__
+      ? respectManualPicks(
+          chosen,
+          manual.current,
+          tracks,
+          latestServers.current
+        )
+      : chosen;
     if (!subtitleOnly && picks.audio && picks.audio !== audio)
       setAudio(picks.audio);
     if (picks.subtitle !== shown) setSubtitle(picks.subtitle);
@@ -309,9 +336,19 @@ export function usePlayer(
         return patch(event.state);
       case 'position':
         return playhead.set(event);
-      case 'tracks':
+      case 'tracks': {
+        const before = live.current.tracks;
         live.current.tracks = event.tracks;
-        return setTracks(event.tracks);
+        setTracks(event.tracks);
+        // The embedded MKV reader can finish after the initial timeout.
+        if (
+          __SAMSTREAM_WEBOS__ &&
+          live.current.loaded &&
+          tracksChanged(before, event.tracks)
+        )
+          pickTracks();
+        return;
+      }
       case 'chapters':
         return setChapters(event.chapters);
       case 'loaded': {
@@ -461,6 +498,11 @@ export function usePlayer(
     setRetry(undefined);
     setStatsPage(null);
     timing.clearRetimed();
+    if (__SAMSTREAM_WEBOS__) {
+      manual.current = {};
+      settingsPick.current = null;
+      patch({ loaded: false });
+    }
     const file = latestFile.current(startMs);
     if (file.volume) patch(file.volume);
     carried.current = null;
@@ -592,8 +634,18 @@ export function usePlayer(
       setVolume(muted && volume === 0 ? 0.5 : volume, !muted);
     },
     setRate: engine.setRate && ((rate) => engine.setRate!(rate)),
-    setAudio,
-    setSubtitle,
+    setAudio: __SAMSTREAM_WEBOS__
+      ? (id) => {
+          manual.current.audio = id;
+          setAudio(id);
+        }
+      : setAudio,
+    setSubtitle: __SAMSTREAM_WEBOS__
+      ? (id) => {
+          manual.current.subtitle = id;
+          setSubtitle(id);
+        }
+      : setSubtitle,
     setSubtitleDelay: timing.setSubtitleDelay,
     skipAhead: engine.skipAhead && ((skips) => engine.skipAhead!(skips)),
     // Also for players without styles: the page lifts the subtitle it draws for them.

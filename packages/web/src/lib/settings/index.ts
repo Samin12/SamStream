@@ -617,7 +617,7 @@ export const settings = {
     artGlass: device<boolean>('aiostreams-web-theme-art-glass', false),
   },
   playback: {
-    autoPlayFirst: syncedFlag('autoPlayFirst', false, [
+    autoPlayFirst: syncedFlag('autoPlayFirst', __SAMSTREAM_WEBOS__, [
       'aiostreams-web-skip-versions',
     ]),
     preloadVersions: syncedFlag('preloadVersions'),

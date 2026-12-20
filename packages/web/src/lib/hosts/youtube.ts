@@ -13,6 +13,7 @@ interface Client {
   hls: boolean;
 }
 
+// The SamStream TV package ships only the keyless trailer client.
 const CLIENTS: Client[] = [
   {
     name: 'VISIONOS',
@@ -28,7 +29,9 @@ const CLIENTS: Client[] = [
     },
     hls: true,
   },
-  {
+];
+if (!__SAMSTREAM_WEBOS__) {
+  CLIENTS.push({
     name: 'ANDROID',
     id: '3',
     version: '20.10.41',
@@ -44,8 +47,8 @@ const CLIENTS: Client[] = [
       platform: 'MOBILE',
     },
     hls: false,
-  },
-];
+  });
+}
 
 const TIMEOUT_MS = 10_000;
 

@@ -23,6 +23,12 @@ export default defineConfig({
   locales: [...new Set([SOURCE, ...PSEUDO.map((p) => p.locale), ...added])],
   pseudoLocale: PSEUDO,
   fallbackLocales: { default: SOURCE },
-  catalogs: [{ path: '<rootDir>/src/locales/{locale}', include: ['src'] }],
+  catalogs: [
+    {
+      path: '<rootDir>/src/locales/{locale}',
+      include: ['src'],
+      exclude: ['src/samstream'],
+    },
+  ],
   format: formatter({ lineNumbers: false }),
 });
