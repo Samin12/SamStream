@@ -1,5 +1,5 @@
 import { currentHost } from '@/lib/hosts';
-import { appBridge } from '@/lib/hosts/shell/bridge';
+import { appBridge, appKind } from '@/lib/hosts/shell/bridge';
 import { useServerInfo } from '@/lib/jellyfin/server-info';
 
 export interface CommunityCard {
@@ -31,8 +31,9 @@ export interface CheckResult {
 export function appTag(serverTag: string | null): string | null {
   if (__SAMSTREAM_WEBOS__) return null;
   const bridge = appBridge();
-  if (bridge) {
-    return `${bridge.platform === 'android' ? 'android' : 'desktop'}-v${bridge.version}`;
+  const kind = appKind();
+  if (bridge && kind) {
+    return `${kind === 'android-tv' ? 'android' : kind}-v${bridge.version}`;
   }
   const host = currentHost().name;
   if ((host === 'webos' || host === 'tizen') && __APP_VERSION__) {

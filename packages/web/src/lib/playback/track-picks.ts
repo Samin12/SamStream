@@ -86,6 +86,7 @@ export function chooseTracks(
         IsForced: t.forced,
         Title: t.title,
         IsHearingImpaired: t.hearingImpaired,
+        IsDefault: t.default,
       })),
       ...servers.map((s) => ({ ...s.stream, id: s.id })),
     ],
@@ -135,10 +136,11 @@ export function chooseTracks(
   const audioInLanguages = languages.some((l) =>
     sameLanguage(l, playing?.lang)
   );
+  const onlyForced =
+    mode === 'OnlyForced' || (mode === 'Smart' && audioInLanguages);
   const chosen = subtitles.find((t) => t.id === subtitleId);
+  const server = servers.find((s) => s.id === subtitleId);
   if (chosen) {
-    const onlyForced =
-      mode === 'OnlyForced' || (mode === 'Smart' && audioInLanguages);
     const same = subtitles.filter(
       (t) =>
         t === chosen ||
@@ -151,7 +153,14 @@ export function chooseTracks(
       trackFacts,
       prefs
     );
-    if (best) subtitleId = best.id;
+    subtitleId = best?.id ?? (picked ? subtitleId : null);
+  } else if (
+    !picked &&
+    onlyForced &&
+    server &&
+    !forcedOnly(serverFacts(server))
+  ) {
+    subtitleId = null;
   }
 
   if (mode === 'Always' || (mode === 'Smart' && !audioInLanguages)) {

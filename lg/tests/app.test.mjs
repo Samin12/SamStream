@@ -48,6 +48,7 @@ async function setup(t, { saved = false, exposeTracks = false } = {}) {
   const home = async () => {
     await button('More info').waitFor();
     await page.waitForFunction(() => !document.getElementById('splash'));
+    assert.equal(await page.locator('[data-name="new-app"]').count(), 0);
   };
   const add = async (viewer = 'Sky') => {
     await remote('ArrowRight', 'Enter');
