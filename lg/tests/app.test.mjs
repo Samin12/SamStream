@@ -3,69 +3,9 @@
 // actual media element and a fictional server. Never reaches a real account.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { tv } from './tv.mjs';
-import { base, server } from './server.mjs';
+import { setup } from './setup.mjs';
+import { base } from './server.mjs';
 import { vp9 } from './compat.mjs';
-
-async function setup(t, { saved = false, exposeTracks = false } = {}) {
-  const device = await tv({ exposeTracks });
-  const { page, browser, remote, errors, events, go } = device;
-  const api = await server(page);
-  t.after(async () => {
-    await browser.close();
-    assert.deepEqual(errors, [], 'No unhandled errors');
-    assert.deepEqual(events, [], 'No network access outside the fixture');
-    assert.deepEqual(api.writes, [], 'No writes to the server account');
-    assert.deepEqual(api.unknown, [], 'No unexpected server routes');
-  });
-  if (saved)
-    await page.addInitScript((base) => {
-      if (sessionStorage.getItem('test-initialized')) return;
-      sessionStorage.setItem('test-initialized', '1');
-      localStorage.setItem('samstream.lg.server', base);
-      localStorage.setItem(
-        'jellyfin_credentials',
-        JSON.stringify({
-          Servers: [
-            {
-              Id: 'test',
-              ManualAddress: base,
-              AccessToken: 'fixture',
-              UserId: 'viewer',
-            },
-          ],
-        })
-      );
-      sessionStorage.setItem('samstream.pick', '1');
-    }, base);
-  const button = (name) =>
-    page.getByRole('button', { name, exact: true }).first();
-  const screen = async (name) => {
-    await page.locator('[data-lg-screen="' + name + '"]').waitFor();
-    await page.waitForFunction(() =>
-      document.activeElement?.hasAttribute('data-nav-start')
-    );
-  };
-  const home = async () => {
-    await button('More info').waitFor();
-    await page.waitForFunction(() => !document.getElementById('splash'));
-    assert.equal(await page.locator('[data-name="new-app"]').count(), 0);
-  };
-  const add = async (viewer = 'Sky') => {
-    await remote('ArrowRight', 'Enter');
-    await screen('edit');
-    await page.getByLabel('Profile name').fill(viewer);
-    await remote('ArrowDown', 'Enter');
-    await home();
-  };
-  const choose = async () => {
-    await button('Switch profile').click();
-    await screen('choose');
-  };
-  await go();
-  await screen(saved ? 'choose' : 'welcome');
-  return { ...device, api, button, screen, home, add, choose };
-}
 
 test(
   vp9
@@ -224,6 +164,214 @@ test('series · search with the remote, open a season and inspect a single versi
   );
   assert.deepEqual(api.files, []);
   assert.equal(await page.locator('video').count(), 0);
+});
+
+test('Continue watching · remove a whole series, undo even the last item and keep removals after a reload', async (t) => {
+  const { page, api, remote, home, focus, shot } = await setup(t, {
+    saved: true,
+  });
+  api.resumeEpisode = true;
+  api.nextEpisode = true;
+  await remote('Enter');
+  await home();
+  const row = page.locator('[data-row="resume"]');
+  const cards = row.locator('[data-ui="wide-card-title"]');
+  const edit = row.getByRole('button', { name: 'Edit' });
+  const editor = page.locator('[data-name="continue-editor"]');
+  await edit.waitFor();
+  await row.getByText('Worlds in Motion').waitFor();
+  assert.deepEqual(await cards.allTextContents(), [
+    'Worlds in Motion',
+    'Red Planet',
+  ]);
+  await row.locator('[data-ui="wide-card"] button').first().focus();
+  await remote('ArrowUp');
+  assert.equal(await focus(), 'Edit');
+  await remote('Enter');
+  await editor.waitFor();
+  assert.match(await focus(), /Worlds in Motion.*Remove/);
+  await remote('Enter');
+  assert.match(await focus(), /Worlds in Motion.*Undo/);
+  assert.deepEqual(await cards.allTextContents(), ['Red Planet']);
+  await shot('continue-editor');
+  await remote('ArrowDown', 'Enter');
+  assert.match(await focus(), /Red Planet.*Undo/);
+  assert.equal(await row.count(), 0);
+  await remote('Enter');
+  assert.deepEqual(await cards.allTextContents(), ['Red Planet']);
+  await remote('Back');
+  await editor.waitFor({ state: 'hidden' });
+  assert.equal(await focus(), 'Edit');
+  // A different episode offered by Next Up alone stays hidden.
+  api.resumeEpisode = false;
+  await page.reload();
+  await home();
+  await edit.waitFor();
+  assert.deepEqual(await cards.allTextContents(), ['Red Planet']);
+  await edit.click();
+  await editor.getByRole('button', { name: /Red Planet.*Remove/ }).click();
+  await editor.getByRole('button', { name: 'Done' }).click();
+  await editor.waitFor({ state: 'hidden' });
+  assert.equal(await row.count(), 0);
+  assert.deepEqual(api.files, []);
+});
+
+test('Continue watching · editing a separate Next up row also clears its featured preview', async (t) => {
+  const { page, api, remote, home } = await setup(t, { saved: true });
+  api.nextEpisode = true;
+  await remote('Enter');
+  await home();
+  // Reopen this fictional profile with the split rows and focus-following hero.
+  await page.evaluate(() => {
+    const main = Object.keys(localStorage).find((key) =>
+      key.includes('.main:')
+    );
+    localStorage.setItem(
+      main.split(':')[0] + ':display:aiostreams-web',
+      JSON.stringify({
+        saved: '1',
+        mergeNextUp: '0',
+        featured: 'resume,next-up',
+        heroMode: 'follow',
+      })
+    );
+  });
+  await page.reload();
+  const next = page.locator('[data-row="next-up"]');
+  const hero = page.locator('[data-follow] [data-ui="hero-title"]');
+  await next.getByRole('button', { name: /Worlds in Motion/ }).focus();
+  await hero.getByText('Worlds in Motion').waitFor();
+  await next.getByRole('button', { name: 'Edit' }).click();
+  const editor = page.locator('[data-name="continue-editor"]');
+  await editor
+    .getByRole('button', { name: /Worlds in Motion.*Remove/ })
+    .click();
+  await editor.getByRole('button', { name: 'Done' }).click();
+  await editor.waitFor({ state: 'hidden' });
+  assert.equal(await next.count(), 0);
+  await hero.getByText('Red Planet').waitFor();
+  assert.deepEqual(api.files, []);
+});
+
+test('Continue watching · a held OK can remove and undo Next Up without progress or a rating', async (t) => {
+  const { page, api, remote, home, focus } = await setup(t, { saved: true });
+  api.nextEpisode = true;
+  await remote('Enter');
+  await home();
+  const row = page.locator('[data-row="resume"]');
+  const episode = row.getByRole('button', { name: /Worlds in Motion/ });
+  await episode.focus();
+  await page.keyboard.down('Enter');
+  const remove = page.getByRole('menuitem', {
+    name: 'Remove from continue watching',
+  });
+  await remove.waitFor();
+  await page.keyboard.up('Enter');
+  await remove.focus();
+  await remote('Enter');
+  await episode.waitFor({ state: 'hidden' });
+  assert.equal(await focus(), 'Undo');
+  await remote('Enter');
+  await episode.waitFor();
+  assert.deepEqual(api.files, []);
+});
+
+test('Continue watching · a guest keeps the episode and position until real playback brings the show back', async (t) => {
+  const { page, api, remote, home, add, choose, button } = await setup(t, {
+    saved: true,
+  });
+  api.single = true;
+  api.resumeEpisode = true;
+  await add();
+  const row = page.locator('[data-row="resume"]');
+  const findShow = async () => {
+    await button('Search').click();
+    await page.locator('input:visible').first().fill('Worlds');
+    await page
+      .locator(
+        '[data-page="search"]:not([aria-hidden="true"]) [data-ui="search-results"]'
+      )
+      .getByText('Worlds in Motion')
+      .filter({ visible: true })
+      .first()
+      .click();
+  };
+  await findShow();
+  await button('Play S01E01').click();
+  await page.waitForFunction(
+    () => document.querySelector('video')?.currentTime > 2
+  );
+  await remote('Back');
+  await button('Resume S01E01').waitFor();
+  await button('Home').click();
+  await row.getByRole('button', { name: 'Edit' }).click();
+  const editor = page.locator('[data-name="continue-editor"]');
+  await editor
+    .getByRole('button', { name: /Worlds in Motion.*Remove/ })
+    .click();
+  await editor.getByRole('button', { name: 'Done' }).click();
+  await editor.waitFor({ state: 'hidden' });
+  assert.equal(await row.count(), 0);
+  await choose();
+  await remote('Enter');
+  await home();
+  await row.getByText('Worlds in Motion').waitFor();
+  await choose();
+  await remote('ArrowRight', 'Enter');
+  await home();
+  assert.equal(await row.count(), 0);
+  await findShow();
+  await button('Resume S01E01').waitFor();
+  await button('Versions').click();
+  await page
+    .getByText('English · Full captions')
+    .filter({ visible: true })
+    .first()
+    .waitFor();
+  await remote('Back');
+  await button('Home').click();
+  assert.equal(await row.count(), 0);
+  await findShow();
+  await button('Resume S01E01').click();
+  await page.waitForFunction(
+    () => document.querySelector('video')?.readyState >= 2
+  );
+  assert.ok(
+    await page
+      .locator('video')
+      .first()
+      .evaluate((v) => v.currentTime >= 1.6)
+  );
+  await remote('Back');
+  await button('Home').click();
+  await row.getByRole('button', { name: /Worlds in Motion/ }).waitFor();
+
+  // Marking this episode watched also advances the local show's timestamp.
+  // The next episode must stay hidden until a real play or explicit Undo.
+  await row.getByRole('button', { name: 'Edit' }).click();
+  await editor
+    .getByRole('button', { name: /Worlds in Motion.*Remove/ })
+    .click();
+  await editor.getByRole('button', { name: 'Done' }).click();
+  await editor.waitFor({ state: 'hidden' });
+  await findShow();
+  await button('Resume S01E01').waitFor();
+  await page
+    .locator(
+      '[data-page="item"]:not([aria-hidden="true"]) [data-ui="episode-card"], [data-page="item"]:not([aria-hidden="true"]) [data-ui="episode-list-item"]'
+    )
+    .first()
+    .click({ button: 'right' });
+  await page
+    .getByRole('menuitem', { name: 'Mark watched', exact: true })
+    .click();
+  await button('Play S01E02').waitFor();
+  await button('Home').click();
+  await home();
+  assert.equal(
+    await row.getByRole('button', { name: /Worlds in Motion/ }).count(),
+    0
+  );
 });
 
 async function english(page) {

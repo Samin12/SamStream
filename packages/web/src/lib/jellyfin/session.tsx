@@ -10,6 +10,8 @@ import {
   signedOut,
 } from './credentials';
 import { storage } from '@/lib/storage';
+import { viewerKey } from '@/samstream/scope';
+import { createHiddenTitles } from './hidden-titles';
 import { settings, syncPreferences } from '@/lib/settings';
 import { useLatest } from '@/hooks/use-latest';
 import { forgetSavedUser, forgetUser, savedUser, saveUser } from '@/lib/cache';
@@ -27,6 +29,7 @@ import type {
 interface SessionValue {
   client: JellyfinClient;
   user: UserDto;
+  hiddenTitles: ReturnType<typeof createHiddenTitles>;
   /** A client acting as another user of the configuration. */
   clientFor(userId: string): Promise<JellyfinClient>;
   switchUser(): void;
@@ -495,9 +498,26 @@ export function SessionProvider({
     [client, user.Id]
   );
 
+  const hiddenTitles = React.useMemo(
+    () =>
+      createHiddenTitles(
+        __SAMSTREAM_WEBOS__
+          ? viewerKey('hidden-resume')
+          : `aiostreams-web-hidden-resume:${JSON.stringify(['jf', client.base, user.Id])}`
+      ),
+    [client.base, user.Id]
+  );
   const value = React.useMemo(
-    () => ({ client, user, clientFor, switchUser, signOut, changeServer }),
-    [client, user, clientFor, switchUser, signOut, changeServer]
+    () => ({
+      client,
+      user,
+      hiddenTitles,
+      clientFor,
+      switchUser,
+      signOut,
+      changeServer,
+    }),
+    [client, user, hiddenTitles, clientFor, switchUser, signOut, changeServer]
   );
   return (
     <SessionContext.Provider value={value}>{children}</SessionContext.Provider>

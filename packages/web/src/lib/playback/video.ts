@@ -2,7 +2,12 @@ import { t } from '@lingui/core/macro';
 import { subtitleError } from '@/samstream/messages';
 import { toast } from 'sonner';
 import { captionText } from '@/samstream/caption';
-import { parseSubtitle } from '@/lib/subtitles/cues';
+import {
+  ENGLISH_FILE,
+  fullEnglish,
+  fullEnglishFile,
+} from '@/samstream/english';
+import { parseSubtitle, type SubtitleCue } from '@/lib/subtitles/cues';
 import { preferredSubtitle } from '@/lib/subtitles/tracks';
 import type React from 'react';
 import { currentHost } from '@/lib/hosts';
@@ -41,6 +46,7 @@ import {
 } from './fullscreen';
 import {
   drawSubtitle,
+  EMBEDDED,
   ownLines,
   ownSubtitleTrack,
   ownTrackLost,
@@ -253,7 +259,10 @@ export function videoEngine(
           }
           shiftCues();
         },
-        lost: ownTrackLost,
+        lost(error) {
+          ownTrackLost(error);
+          if (reading === embedded) lostCaption(EMBEDDED + number);
+        },
       });
       if (!stop) return false;
       stopOwnText = stop;
@@ -286,6 +295,8 @@ export function videoEngine(
           id,
           type: 'subtitle' as const,
           label,
+          ...(__SAMSTREAM_WEBOS__ &&
+            id === ENGLISH_FILE && { lang: 'eng', title: label }),
           external: true,
         })),
       ];
@@ -301,6 +312,71 @@ export function videoEngine(
       shiftCues();
     };
     const failedCaptions = new Set<string>();
+    const addTextFile = (
+      el: HTMLVideoElement,
+      id: string,
+      label: string,
+      text: string,
+      cues: SubtitleCue[]
+    ) => {
+      const track = el.addTextTrack('subtitles', label);
+      track.mode = 'hidden';
+      for (const cue of cues)
+        track.addCue(
+          new VTTCue(
+            cue.startMs / 1000,
+            cue.endMs / 1000,
+            id === ENGLISH_FILE ? cueText(cue.text) : cue.text
+          )
+        );
+      files = [...files, { id, label, track, text }];
+      listTracks();
+      placeCues();
+      setSubtitle(id);
+    };
+    let began = false;
+    let currentSubtitle: string | null = null;
+    const checkEnglish = () => {
+      const find = file?.findEnglish;
+      if (!find) return;
+      find.cancel();
+      if (
+        !began ||
+        !find.available() ||
+        files.some((f) => f.id === currentSubtitle)
+      )
+        return;
+      const server = subtitles.find((s) => s.id === currentSubtitle);
+      const own = ownTracks.find(
+        (s) => EMBEDDED + s.number === currentSubtitle
+      );
+      if (server && fullEnglishFile(server)) return;
+      if (
+        own &&
+        fullEnglish(
+          trackLanguage(own.language, own.name),
+          own.isForced,
+          own.name
+        )
+      )
+        return;
+      find.check(({ text, cues }) => {
+        const el = video.current;
+        if (el) addTextFile(el, ENGLISH_FILE, 'OpenSubtitles', text, cues);
+      });
+    };
+    const lostCaption = (id: string) => {
+      if (
+        !__SAMSTREAM_WEBOS__ ||
+        currentSubtitle !== id ||
+        !file?.findEnglish?.available()
+      )
+        return;
+      const next = subtitles.find(
+        (s) => !failedCaptions.has(s.id) && fullEnglishFile(s)
+      );
+      setSubtitle(next?.id ?? null);
+    };
     const showServerText = (el: HTMLVideoElement, subtitle: ServerSubtitle) => {
       if (ownText?.el !== el)
         ownText = { el, track: el.addTextTrack('subtitles') };
@@ -348,11 +424,20 @@ export function videoEngine(
               }
             );
           if (next) return setSubtitle(next.id);
+          if (
+            subtitle.lang === 'eng' &&
+            files.some((f) => f.id === ENGLISH_FILE)
+          )
+            return setSubtitle(ENGLISH_FILE);
           setSubtitle(null);
-          toast.error(subtitleError());
+          if (!file?.findEnglish?.available()) toast.error(subtitleError());
         });
     };
     const setSubtitle = (id: string | null) => {
+      if (__SAMSTREAM_WEBOS__) {
+        currentSubtitle = id;
+        checkEnglish();
+      }
       const at = subtitles.findIndex((s) => s.id === id);
       layer?.destroy();
       layer = null;
@@ -365,6 +450,9 @@ export function videoEngine(
         { delayMs, height, scale: sizeScale },
         {
           assFailed,
+          onLost() {
+            if (id) lostCaption(id);
+          },
           onAssFail() {
             assFailed = true;
             setSubtitle(id);
@@ -396,6 +484,19 @@ export function videoEngine(
     };
     const set = (state: EngineState) => emit({ type: 'state', state });
     const removeElements = () => {
+      if (__SAMSTREAM_WEBOS__) {
+        file?.findEnglish?.cancel();
+        began = false;
+        currentSubtitle = null;
+        for (const f of files) {
+          if (f.id !== ENGLISH_FILE) continue;
+          f.track.mode = 'hidden';
+          for (const cue of Array.from(f.track.cues ?? []))
+            f.track.removeCue(cue);
+          f.track.mode = 'disabled';
+        }
+        files = files.filter((f) => f.id !== ENGLISH_FILE);
+      }
       for (const e of elements) e.remove();
       elements = [];
       layer?.destroy();
@@ -466,6 +567,10 @@ export function videoEngine(
           playing: () => {
             embedded?.setPlaying(true);
             set({ started: true, paused: false, waiting: false });
+            if (__SAMSTREAM_WEBOS__ && !began) {
+              began = true;
+              checkEnglish();
+            }
           },
           pause: () => set({ paused: true }),
           play: () => set({ paused: false }),
@@ -619,17 +724,7 @@ export function videoEngine(
           const { text, cues } = await readSubtitleFile(added);
           const el = video.current;
           if (!el) return;
-          const track = el.addTextTrack('subtitles', added.name);
-          track.mode = 'hidden';
-          for (const cue of cues)
-            track.addCue(
-              new VTTCue(cue.startMs / 1000, cue.endMs / 1000, cue.text)
-            );
-          const id = `file:${files.length}`;
-          files = [...files, { id, label: added.name, track, text }];
-          listTracks();
-          placeCues();
-          setSubtitle(id);
+          addTextFile(el, `file:${files.length}`, added.name, text, cues);
         },
       },
       fits: true,

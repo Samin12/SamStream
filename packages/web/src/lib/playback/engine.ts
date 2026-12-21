@@ -7,6 +7,7 @@ import type {
   SourceInfo,
 } from '@/lib/jellyfin/types';
 import type { PlaybackPrefs } from '@/lib/jellyfin/user-config';
+import type { EnglishFinder } from '@/samstream/english-lookup';
 import type { Chapter } from './chapters';
 import type { PlayerState, QueuedItem, Track } from './controller';
 import type { TimeRange } from './playhead';
@@ -44,6 +45,8 @@ export interface EngineFile {
   source: SourceInfo;
   prefs: PlaybackPrefs;
   subtitles: ServerSubtitle[];
+  /** Optional on-device viewer consent for missing English captions on LG. */
+  findEnglish?: EnglishFinder;
   subtitleDelayMs: number;
   /** Null for an engine that keeps the device's own. */
   volume: { volume: number; muted: boolean } | null;

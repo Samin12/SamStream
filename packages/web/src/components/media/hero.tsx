@@ -12,7 +12,11 @@ import { useSession } from '@/lib/jellyfin/session';
 import { settings, useSetting } from '@/lib/settings';
 import { currentHost } from '@/lib/hosts';
 import { usePageShown } from '@/lib/page-shown';
-import { useFetchNextUp, useItem } from '@/lib/jellyfin/queries';
+import {
+  useContinueWatching,
+  useFetchNextUp,
+  useItem,
+} from '@/lib/jellyfin/queries';
 import { focusOn, keyboardFocus, useAction } from '@/lib/input';
 import { ScrollRoot, watch } from '@/hooks/use-in-view';
 import { backdropUrl, landscapeUrl, logoUrl } from '@/lib/artwork/urls';
@@ -874,24 +878,24 @@ export function Hero({
 }
 
 interface Follow {
-  focus(item: BaseItemDto): void;
-  point(item: BaseItemDto): void;
+  focus(item: BaseItemDto, fromContinue: boolean): void;
+  point(item: BaseItemDto, fromContinue: boolean): void;
   leave(): void;
 }
 
 const FollowContext = React.createContext<Follow | null>(null);
 
 /** A card's handlers under a hero that follows the selected card, where there is one. */
-export function useHeroTarget(item: BaseItemDto) {
+export function useHeroTarget(item: BaseItemDto, fromContinue = false) {
   const follow = React.useContext(FollowContext);
   if (!follow) return undefined;
   return {
     // Not on enter, which rows scrolling under a still pointer also send.
     onPointerMove: (e: React.PointerEvent) => {
-      if (e.pointerType === 'mouse') follow.point(item);
+      if (e.pointerType === 'mouse') follow.point(item, fromContinue);
     },
     onPointerLeave: follow.leave,
-    onFocus: () => follow.focus(item),
+    onFocus: () => follow.focus(item, fromContinue),
   };
 }
 
@@ -969,7 +973,10 @@ function FollowDetails({ item }: { item: BaseItemDto }) {
 }
 
 /** Each user's last pick, so coming back to home keeps it until the app closes. */
-const lastPicks = new Map<string, BaseItemDto>();
+const lastPicks = new Map<
+  string,
+  { item: BaseItemDto; fromContinue: boolean }
+>();
 
 /**
  * The hero pinned above the rows, showing the card the pointer rests on or the
@@ -990,6 +997,7 @@ export function FollowHero({
 }) {
   const { client, user } = useSession();
   const userKey = `${client.base}:${user.Id}`;
+  const { isHidden } = useContinueWatching();
   const [picked, setPicked] = React.useState(() => lastPicks.get(userKey));
   // The picked card, while focus or the pointer is still on it.
   const [resting, setResting] = React.useState<BaseItemDto | null>(null);
@@ -1001,21 +1009,25 @@ export function FollowHero({
   const follow = React.useMemo<Follow>(() => {
     let pointed: BaseItemDto | undefined;
     let pointerPick = false;
-    const pick = (item: BaseItemDto, byPointer: boolean) => {
+    const pick = (
+      item: BaseItemDto,
+      byPointer: boolean,
+      fromContinue: boolean
+    ) => {
       pointerPick = byPointer;
       clearTimeout(timer.current);
       setResting(null);
       timer.current = setTimeout(() => {
-        setPicked(item);
+        setPicked({ item, fromContinue });
         setResting(item);
       }, FOLLOW_DELAY_MS);
     };
     return {
-      focus: (item) => pick(item, false),
-      point: (item) => {
+      focus: (item, fromContinue) => pick(item, false, fromContinue),
+      point: (item, fromContinue) => {
         if (item === pointed) return;
         pointed = item;
-        pick(item, true);
+        pick(item, true, fromContinue);
       },
       // Only the pointer's own pick: rows scrolling away from it leave cards too.
       leave: () => {
@@ -1044,9 +1056,15 @@ export function FollowHero({
       root.removeAttribute('data-in-rows');
     };
   }, [scroller]);
-  const item = picked ?? items.find((i) => backdropSrc(client, i)) ?? items[0];
+  // Removing a row card can leave its preview selected. The same title still
+  // has a normal preview when intentionally focused in a catalog.
+  const removed = picked?.fromContinue && isHidden(picked.item);
+  const item =
+    (!removed && picked?.item) ||
+    items.find((i) => backdropSrc(client, i)) ||
+    items[0];
   useArtBackground(item);
-  const trailer = useHeroTrailer(resting, true);
+  const trailer = useHeroTrailer(removed ? null : resting, true);
 
   return (
     <FollowContext.Provider value={follow}>

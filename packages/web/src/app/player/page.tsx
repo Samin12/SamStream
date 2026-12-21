@@ -16,7 +16,7 @@ import { Button } from '@aiostreams/ui/button';
 import { copyToClipboard } from '@aiostreams/ui/utils/clipboard';
 import { cn } from '@aiostreams/ui/core/styling';
 import { useSession } from '@/lib/jellyfin/session';
-import { useItem } from '@/lib/jellyfin/queries';
+import { useContinueWatching, useItem } from '@/lib/jellyfin/queries';
 import {
   useLaterSubtitles,
   useMaxBitrate,
@@ -545,6 +545,10 @@ function useReporting(
   // A server that sends the object without the feature numbers versions by position.
   const lasting = useFeature('versions') || !source.aiostreams;
 
+  const { setHidden } = useContinueWatching();
+  React.useEffect(() => {
+    if (started && item.Type !== 'TvChannel') setHidden(item, false);
+  }, [started, item, setHidden]);
   React.useEffect(() => {
     if (started && lasting) lastVersions.set(item.Id!, lastVersionOf(source));
   }, [started, lasting, item.Id, source]);

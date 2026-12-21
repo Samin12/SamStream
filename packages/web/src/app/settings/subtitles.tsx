@@ -34,6 +34,7 @@ import {
 import { ColorInput } from '@aiostreams/ui/color-input';
 import { currentHost } from '@/lib/hosts';
 import { SettingsCard } from './_components/settings-card';
+import { EnglishSettings } from '@/samstream/english-settings';
 import {
   DeviceOnly,
   deviceOnly,
@@ -177,6 +178,7 @@ export function SubtitlesSection() {
           />
         </fieldset>
       </SettingsCard>
+      {__SAMSTREAM_WEBOS__ && <EnglishSettings />}
       <SettingsCard name="preview" title={t`Preview`} holds="profile" plain>
         <div className="relative aspect-[16/5] rounded-lg bg-gradient-to-br from-gray-700 to-gray-950">
           <span

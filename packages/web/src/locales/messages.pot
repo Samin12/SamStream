@@ -211,6 +211,10 @@ msgstr ""
 msgid "{name} left the party"
 msgstr ""
 
+#: src/components/media/item-menu.tsx
+msgid "{name} removed from Continue watching"
+msgstr ""
+
 #: src/app/settings/_components/css-items.tsx
 #: src/components/shell/theme-styles.tsx
 msgid "{name} was taken down from the community site, so it's off"
@@ -1748,6 +1752,7 @@ msgstr ""
 msgid "Donate to Me"
 msgstr ""
 
+#: src/app/home/_components/continue-editor.tsx
 #: src/app/settings/_components/gesture-settings.tsx
 #: src/app/settings/_components/reaction-setting.tsx
 #: src/app/settings/_components/version-settings.tsx
@@ -1862,6 +1867,7 @@ msgstr ""
 msgid "Each filter shows as a pill above the version list. Its search is words that must all appear, or a regular expression between slashes, such as /2160p|4k/. Case never matters."
 msgstr ""
 
+#: src/app/home/page.tsx
 #: src/app/settings/_components/version-settings.tsx
 msgid "Edit"
 msgstr ""
@@ -4277,6 +4283,7 @@ msgstr ""
 msgid "Reminder set"
 msgstr ""
 
+#: src/app/home/_components/continue-editor.tsx
 #: src/app/search/page.tsx
 #: src/app/servers/page.tsx
 #: src/app/settings/_components/common.tsx
@@ -4300,6 +4307,10 @@ msgstr ""
 
 #: src/app/search/page.tsx
 msgid "Remove {term}"
+msgstr ""
+
+#: src/app/home/_components/continue-editor.tsx
+msgid "Remove a movie or a whole show without losing your place. Play it again to bring it back."
 msgstr ""
 
 #: src/app/item/_components/actions.tsx
@@ -4404,6 +4415,10 @@ msgstr ""
 
 #: src/components/shell/window-controls.tsx
 msgid "Restore"
+msgstr ""
+
+#: src/components/media/item-menu.tsx
+msgid "Restore to Continue watching"
 msgstr ""
 
 #: src/app/settings/cache.tsx
@@ -6074,6 +6089,11 @@ msgstr ""
 
 #: src/app/settings/browsing.tsx
 msgid "Under posters"
+msgstr ""
+
+#: src/app/home/_components/continue-editor.tsx
+#: src/components/media/item-menu.tsx
+msgid "Undo"
 msgstr ""
 
 #: src/app/item/_components/actions.tsx

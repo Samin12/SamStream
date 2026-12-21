@@ -125,6 +125,8 @@ export async function server(page) {
     empty: false,
     frenchOnly: false,
     badCaption: false,
+    resumeEpisode: false,
+    nextEpisode: false,
   };
   await page.route('https://tv.test/**', async (route) => {
     const request = route.request(),
@@ -202,12 +204,34 @@ export async function server(page) {
       ]);
     if (path === '/UserItems/Resume')
       return reply([
+        ...(api.resumeEpisode
+          ? [
+              {
+                ...episodes[0],
+                UserData: {
+                  PlaybackPositionTicks: 60_000_000,
+                  PlayedPercentage: 20,
+                  LastPlayedDate: '2025-04-21T18:12:00.000Z',
+                },
+              },
+            ]
+          : []),
         {
           ...films[5],
           UserData: { PlaybackPositionTicks: 95_000_000, PlayedPercentage: 32 },
         },
       ]);
-    if (path === '/Shows/NextUp') return reply([]);
+    if (path === '/Shows/NextUp')
+      return reply(
+        api.nextEpisode
+          ? [
+              {
+                ...episodes[1],
+                aiostreams: { showWatchedAt: '2025-04-21T18:12:00.000Z' },
+              },
+            ]
+          : []
+      );
     if (path === '/Genres') return reply([]);
     if (path === '/Shows/orbit/Seasons') return reply([season]);
     if (path === '/Shows/orbit/Episodes') return reply(episodes);

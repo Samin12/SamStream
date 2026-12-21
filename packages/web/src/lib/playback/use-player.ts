@@ -40,6 +40,8 @@ import { thumbnailFeed } from './thumbnails';
 import { chooseTracks, serverFacts, trackFacts } from './track-picks';
 import { createLive } from '@/lib/live-value';
 import { serverCaption } from '@/samstream/caption';
+import { englishFinder } from '@/samstream/english-lookup';
+import { ENGLISH_FILE, fullEnglishFile } from '@/samstream/english';
 import {
   trackLanguage,
   tracksChanged,
@@ -211,6 +213,12 @@ export function usePlayer(
     source,
     prefs: opts.prefs,
     subtitles: servers,
+    ...(__SAMSTREAM_WEBOS__ && {
+      findEnglish: englishFinder(
+        opts,
+        () => manual.current.subtitle === undefined
+      ),
+    }),
     subtitleDelayMs: live.current.subtitleDelayMs,
     volume: engine.ownVolume
       ? null
@@ -301,7 +309,14 @@ export function usePlayer(
     active.current.setSubtitles(servers);
     const { loaded, tracks, subtitle } = live.current;
     const shown = shownSubtitle(tracks, subtitle, timing.retimed);
-    if (loaded && shown === settingsPick.current) pickTracks(true);
+    if (
+      loaded &&
+      (shown === settingsPick.current ||
+        (__SAMSTREAM_WEBOS__ &&
+          shown === ENGLISH_FILE &&
+          servers.some(fullEnglishFile)))
+    )
+      pickTracks(true);
   });
   React.useEffect(() => {
     if (laterSubtitles?.length) addLater.current();

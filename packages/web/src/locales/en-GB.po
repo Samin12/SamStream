@@ -212,6 +212,10 @@ msgstr "{name} joined the party"
 msgid "{name} left the party"
 msgstr "{name} left the party"
 
+#: src/components/media/item-menu.tsx
+msgid "{name} removed from Continue watching"
+msgstr "{name} removed from Continue watching"
+
 #: src/app/settings/_components/css-items.tsx
 #: src/components/shell/theme-styles.tsx
 msgid "{name} was taken down from the community site, so it's off"
@@ -1749,6 +1753,7 @@ msgstr "Donate"
 msgid "Donate to Me"
 msgstr "Donate to Me"
 
+#: src/app/home/_components/continue-editor.tsx
 #: src/app/settings/_components/gesture-settings.tsx
 #: src/app/settings/_components/reaction-setting.tsx
 #: src/app/settings/_components/version-settings.tsx
@@ -1863,6 +1868,7 @@ msgstr "E{e}"
 msgid "Each filter shows as a pill above the version list. Its search is words that must all appear, or a regular expression between slashes, such as /2160p|4k/. Case never matters."
 msgstr "Each filter shows as a pill above the version list. Its search is words that must all appear, or a regular expression between slashes, such as /2160p|4k/. Case never matters."
 
+#: src/app/home/page.tsx
 #: src/app/settings/_components/version-settings.tsx
 msgid "Edit"
 msgstr "Edit"
@@ -4278,6 +4284,7 @@ msgstr "Reminder removed"
 msgid "Reminder set"
 msgstr "Reminder set"
 
+#: src/app/home/_components/continue-editor.tsx
 #: src/app/search/page.tsx
 #: src/app/servers/page.tsx
 #: src/app/settings/_components/common.tsx
@@ -4302,6 +4309,10 @@ msgstr "Remove {targetName} from this device? You will need to add it and sign i
 #: src/app/search/page.tsx
 msgid "Remove {term}"
 msgstr "Remove {term}"
+
+#: src/app/home/_components/continue-editor.tsx
+msgid "Remove a movie or a whole show without losing your place. Play it again to bring it back."
+msgstr "Remove a movie or a whole show without losing your place. Play it again to bring it back."
 
 #: src/app/item/_components/actions.tsx
 #: src/app/live-tv/_components/channel-details.tsx
@@ -4406,6 +4417,10 @@ msgstr "Restart to switch"
 #: src/components/shell/window-controls.tsx
 msgid "Restore"
 msgstr "Restore"
+
+#: src/components/media/item-menu.tsx
+msgid "Restore to Continue watching"
+msgstr "Restore to Continue watching"
 
 #: src/app/settings/cache.tsx
 msgid "Results of what you searched for."
@@ -6076,6 +6091,11 @@ msgstr "Unaired"
 #: src/app/settings/browsing.tsx
 msgid "Under posters"
 msgstr "Under posters"
+
+#: src/app/home/_components/continue-editor.tsx
+#: src/components/media/item-menu.tsx
+msgid "Undo"
+msgstr "Undo"
 
 #: src/app/item/_components/actions.tsx
 msgid "Undrop show"

@@ -13,7 +13,8 @@ import {
   BiListPlus,
   BiListUl,
   BiPlay,
-  BiReset,
+  BiMinusCircle,
+  BiUndo,
   BiShuffle,
   BiSkipNext,
   BiSolidHeart,
@@ -29,12 +30,12 @@ import {
 } from '@aiostreams/ui/context-menu';
 import {
   offersFavourite,
-  useClearResume,
   useSetDropped,
   useSetFavorite,
   useSetPlayed,
   useSetPlayedUpTo,
 } from '@/lib/jellyfin/watch-state';
+import { useContinueWatching } from '@/lib/jellyfin/queries';
 import { useRemoteDevices } from '@/lib/jellyfin/history';
 import { useFeature } from '@/lib/jellyfin/server-info';
 import { openRemote } from '@/features/remote/remote-sheet';
@@ -57,7 +58,7 @@ import { useCardPreview } from './card-preview';
 import { useArtTarget } from '@/lib/artwork/background';
 import { openAddToPlaylist } from '@/features/playlists/playlists';
 import { playable as canPlay } from '@/lib/playlists';
-import { usingKeys } from '@/lib/input';
+import { focusOn, usingKeys } from '@/lib/input';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
 
 function PlayEntries({ item }: { item: BaseItemDto }) {
@@ -138,6 +139,7 @@ interface MenuTarget {
   onPage?: boolean;
   /** Opens the item's details, from a card that has them. */
   onDetails?: () => void;
+  fromContinue?: boolean;
   offerDrop?: boolean;
 }
 
@@ -208,7 +210,7 @@ export function ItemMenu({
   children,
   ...target
 }: MenuTarget & { children: React.ReactNode }) {
-  const heroTarget = useHeroTarget(target.item);
+  const heroTarget = useHeroTarget(target.item, target.fromContinue);
   const preview = useCardPreview(target.item);
   const art = useArtTarget(target.item);
   const open = React.useContext(OpenMenu);
@@ -269,10 +271,16 @@ export function ItemMenu({
   );
 }
 
-function ItemMenuContent({ item, onPage, onDetails, offerDrop }: MenuTarget) {
+function ItemMenuContent({
+  item,
+  onPage,
+  onDetails,
+  fromContinue,
+  offerDrop,
+}: MenuTarget) {
   const setPlayed = useSetPlayed();
   const setPlayedUpTo = useSetPlayedUpTo();
-  const clearResume = useClearResume();
+  const { isHidden, setHidden } = useContinueWatching();
   const setFavorite = useSetFavorite();
   const setDropped = useSetDropped();
   const canDrop = useFeature('dropped');
@@ -282,6 +290,32 @@ function ItemMenuContent({ item, onPage, onDetails, offerDrop }: MenuTarget) {
   const played = !!item.UserData?.Played;
   const favorite = !!item.UserData?.IsFavorite;
   const resumeMs = ticksToMs(item.UserData?.PlaybackPositionTicks);
+  const hidden = isHidden(item);
+  const remove = () => {
+    setHidden(item, true);
+    const name = itemTitle(item);
+    const byKeys = usingKeys();
+    const id = toast(t`${name} removed from Continue watching`, {
+      duration: 8000,
+      // Arrow keys can't move into a toast from the page.
+      action: (
+        <button
+          type="button"
+          data-button
+          data-action
+          ref={(el) => {
+            if (el && byKeys) focusOn(el);
+          }}
+          onClick={() => {
+            setHidden(item, false);
+            toast.dismiss(id);
+          }}
+        >
+          <Trans>Undo</Trans>
+        </button>
+      ),
+    });
+  };
 
   return (
     <ContextMenuContent
@@ -359,13 +393,19 @@ function ItemMenuContent({ item, onPage, onDetails, offerDrop }: MenuTarget) {
               <BiCheckDouble /> <Trans>Mark watched up to here</Trans>
             </ContextMenuItem>
           )}
-          {resumeMs > 0 && (
+          {hidden ? (
             <ContextMenuItem
-              data-name="remove-resume"
-              onSelect={() => clearResume.mutate(item.Id!)}
+              data-name="restore-resume"
+              onSelect={() => setHidden(item, false)}
             >
-              <BiReset /> <Trans>Remove from continue watching</Trans>
+              <BiUndo /> <Trans>Restore to Continue watching</Trans>
             </ContextMenuItem>
+          ) : (
+            (fromContinue || resumeMs > 0) && (
+              <ContextMenuItem data-name="remove-resume" onSelect={remove}>
+                <BiMinusCircle /> <Trans>Remove from continue watching</Trans>
+              </ContextMenuItem>
+            )
           )}
           {offerDrop && canDrop && item.SeriesId && (
             <ContextMenuItem

@@ -13,6 +13,8 @@ import type { JellyfinClient } from './client';
 import { useSession } from './session';
 import { useFeature, useServerInfo } from './server-info';
 import { settings, useSetting } from '@/lib/settings';
+import { useLive } from '@/lib/live-value';
+import { primaryViewer } from '@/samstream/scope';
 import { episodeMarks, lacksDetails, pickable } from '@/lib/format';
 import type {
   BaseItemDto,
@@ -89,11 +91,50 @@ export function libraryTypes(view: BaseItemDto): string {
   /* eslint-enable lingui/no-unlocalized-strings */
 }
 
+// An episode and the next one from its series share a single removal.
+const resumeKey = (item: BaseItemDto) => item.SeriesId || item.Id;
+
+/** Local to one viewer. The underlying watch history stays available to
+ * title pages, version selection and playback, including after a reload. */
+export function useContinueWatching() {
+  const { hiddenTitles } = useSession();
+  const data = useLive(hiddenTitles);
+  // Only the server viewer can have a newer play from another device.
+  // A local guest's manual "Mark watched" also advances the episode date.
+  const local = __SAMSTREAM_WEBOS__ && !primaryViewer();
+  const isHidden = React.useCallback(
+    (item: BaseItemDto) => {
+      const id = resumeKey(item);
+      const at = id && data.get(id);
+      return typeof at === 'number' && (local || watchedAt(item) <= at);
+    },
+    [data, local]
+  );
+  const setHidden = React.useCallback(
+    (item: BaseItemDto, hide: boolean) => {
+      const id = resumeKey(item);
+      if (!id) return;
+      hiddenTitles.set(id, hide ? Math.max(Date.now(), watchedAt(item)) : null);
+    },
+    [hiddenTitles]
+  );
+  const visible = React.useCallback(
+    (result: BaseItemDtoQueryResult) => ({
+      ...result,
+      Items: result.Items?.filter((item) => !isHidden(item)),
+    }),
+    [isHidden]
+  );
+  return { isHidden, setHidden, visible };
+}
+
 export function useResume() {
   const { client, user } = useSession();
+  const { visible } = useContinueWatching();
   return useQuery({
     queryKey: [...useKey(), 'resume'],
     meta: { cache: 'home' },
+    select: visible,
     queryFn: () =>
       client.get<BaseItemDtoQueryResult>('/UserItems/Resume', {
         userId: user.Id,
@@ -105,9 +146,11 @@ export function useResume() {
 
 export function useNextUp() {
   const { client, user } = useSession();
+  const { visible } = useContinueWatching();
   return useQuery({
     queryKey: [...useKey(), 'next-up'],
     meta: { cache: 'home' },
+    select: visible,
     queryFn: () =>
       client.get<BaseItemDtoQueryResult>('/Shows/NextUp', {
         userId: user.Id,

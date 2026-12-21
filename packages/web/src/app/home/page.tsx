@@ -1,7 +1,7 @@
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import React from 'react';
-import { BiCalendar, BiHistory, BiTv } from 'react-icons/bi';
+import { BiCalendar, BiEditAlt, BiHistory, BiTv } from 'react-icons/bi';
 import { Button } from '@aiostreams/ui/button';
 import { Badge } from '@aiostreams/ui/badge';
 import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
@@ -13,6 +13,7 @@ import {
   mergeRows,
   NEWEST,
   useLibraryHeads,
+  useContinueWatching,
   useNextUp,
   useResume,
   useUpcoming,
@@ -56,6 +57,7 @@ import { NoCatalogs } from '@/components/media/no-catalogs';
 import { FILL_WINDOW, PAGE_TOP } from '@/components/shell/page';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
 import { currentHost } from '@/lib/hosts';
+import { ContinueEditor } from './_components/continue-editor';
 
 const HERO_ITEMS = 8;
 const HERO_MAX = 10;
@@ -89,6 +91,7 @@ function interleave(lists: BaseItemDto[][], max: number): BaseItemDto[] {
 export function HomePage() {
   const resume = useResume();
   const nextUp = useNextUp();
+  const { isHidden } = useContinueWatching();
   const views = useViews();
   const [featured] = useSetting(settings.interface.featured);
   const [mergeNextUp] = useSetting(settings.interface.mergeNextUp);
@@ -130,7 +133,9 @@ export function HomePage() {
         ? continueItems.slice(0, HERO_ITEMS)
         : s === 'next-up'
           ? (nextUp.data?.Items ?? []).slice(0, HERO_ITEMS)
-          : (headOf.get(s.slice(5))?.data?.Items ?? [])
+          : (headOf.get(s.slice(5))?.data?.Items ?? []).filter(
+              (item) => !isHidden(item)
+            )
     ),
     HERO_MAX
   );
@@ -163,7 +168,9 @@ export function HomePage() {
             leftIcon={<BiHistory />}
             onClick={() => navigate(to.history)}
           >
-            <Trans>Activity</Trans>
+            <span className="max-sm:sr-only">
+              <Trans>Activity</Trans>
+            </span>
           </Button>
         }
       />
@@ -247,10 +254,34 @@ function EpisodeRow({
   const { client } = useSession();
   const picker = useVersionPicker();
   const straight = useStraightPlay();
-  return (
+  const [editing, setEditing] = React.useState<BaseItemDto[] | null>(null);
+  const editButton = React.useRef<HTMLButtonElement>(null);
+  const row = (
     <MediaRow
       id={id}
-      title={title}
+      header={
+        <div className="flex items-center gap-2 sm:gap-3">
+          <h2
+            data-ui="media-row-title"
+            className="truncate text-base font-semibold min-[360px]:text-lg sm:text-xl"
+          >
+            {title}
+          </h2>
+          {!!items?.length && (
+            <Button
+              ref={editButton}
+              size="sm"
+              intent="gray-subtle"
+              className="rounded-full"
+              data-name="edit-resume"
+              leftIcon={<BiEditAlt />}
+              onClick={() => setEditing(items)}
+            >
+              <Trans>Edit</Trans>
+            </Button>
+          )}
+        </div>
+      }
       shape="wide"
       loading={loading}
       action={action}
@@ -258,7 +289,12 @@ function EpisodeRow({
       {items?.map((item) => {
         const left = remainingMs(item);
         return (
-          <ItemMenu key={item.Id} item={item} offerDrop={nextUp.has(item.Id!)}>
+          <ItemMenu
+            key={item.Id}
+            item={item}
+            fromContinue
+            offerDrop={nextUp.has(item.Id!)}
+          >
             <WideCard
               onClick={() => {
                 const startMs = ticksToMs(item.UserData?.PlaybackPositionTicks);
@@ -279,6 +315,17 @@ function EpisodeRow({
         );
       })}
     </MediaRow>
+  );
+  return (
+    <>
+      {row}
+      <ContinueEditor
+        title={title}
+        items={editing}
+        editButton={editButton}
+        close={() => setEditing(null)}
+      />
+    </>
   );
 }
 

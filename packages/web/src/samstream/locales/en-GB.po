@@ -81,6 +81,10 @@ msgstr "Enter the HTTPS address of your Jellyfin endpoint."
 msgid "Favorites, versions and progress stay on this TV."
 msgstr "Favorites, versions and progress stay on this TV."
 
+#: src/samstream/english-settings.tsx
+msgid "Find missing English subtitles"
+msgstr "Find missing English subtitles"
+
 #: src/samstream/picker.tsx
 msgid "Keep profile"
 msgstr "Keep profile"
@@ -93,6 +97,10 @@ msgstr "Manage profiles"
 msgid "Midnight Ignite · AIOStreams Stable"
 msgstr "Midnight Ignite · AIOStreams Stable"
 
+#: src/samstream/english-lookup.ts
+msgid "No full English subtitles found. Try another version."
+msgstr "No full English subtitles found. Try another version."
+
 #: src/samstream/app.tsx
 msgid "On a signed-in device, open <0>You → Quick Connect</0> and approve this TV."
 msgstr "On a signed-in device, open <0>You → Quick Connect</0> and approve this TV."
@@ -100,6 +108,10 @@ msgstr "On a signed-in device, open <0>You → Quick Connect</0> and approve thi
 #: src/samstream/picker.tsx
 msgid "On this TV"
 msgstr "On this TV"
+
+#: src/samstream/english-settings.tsx
+msgid "OpenSubtitles"
+msgstr "OpenSubtitles"
 
 #: src/samstream/sample.tsx
 msgid "Pause"
@@ -212,6 +224,10 @@ msgstr "Watch on this TV"
 #: src/samstream/picker.tsx
 msgid "Who’s watching?"
 msgstr "Who’s watching?"
+
+#: src/samstream/english-settings.tsx
+msgid "With English first and subtitles set to Always, check OpenSubtitles via Stremio for a full track. Stremio receives your IP address, the IMDb ID and, for shows, the season and episode numbers. Only this profile on this TV uses this setting."
+msgstr "With English first and subtitles set to Always, check OpenSubtitles via Stremio for a full track. Stremio receives your IP address, the IMDb ID and, for shows, the season and episode numbers. Only this profile on this TV uses this setting."
 
 #: src/samstream/app.tsx
 msgid "Your sign-in is saved. Check the network and try again."
